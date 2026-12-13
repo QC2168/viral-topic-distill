@@ -518,7 +518,7 @@ $('#llmBase').addEventListener('input',()=>{$('#llmPreset').value=''});
 // ---------- 调用计划 ----------
 function jobs(){
   const J=[],kw=list($('#kw').value),deep=$('#deep').checked,range=$('#range').value;
-  kw.forEach(q=>{J.push({src:'yt',label:`YouTube 搜「${q}」`,provider:'sft',endpoint:'/free/youtube/search',input:{body:{query:q,limit:25}},q});
+  kw.forEach(q=>{J.push({src:'yt',label:`YouTube 搜「${q}」`,provider:'sft',endpoint:'/free/youtube/search',input:{body:{query:q,limit:10}},q});// 接口上限 10：25 会 400，故前端筛选池靠多关键词合并
     J.push({src:'tt',label:`TikTok 搜「${q}」`,provider:'sft',endpoint:'/free/tiktok/search',input:{body:Object.assign({query:q,limit:20,sortBy:'most-liked'},range?{postedWithin:range}:{})},q})});
   const ch=$('#ch').value.trim();
   if(ch)J.push({src:'ch',label:`频道 ${ch} 最近视频`,provider:'sft',endpoint:'/free/youtube/channel-videos',input:{body:{channel:ch,limit:10}}});
@@ -591,7 +591,7 @@ $('#go').addEventListener('click',async()=>{
   const {J,deepN}=jobs();total=J.length+deepN;doneN=0;$('#prog i').style.width='2%';render();
   await pool(J.map(j=>async()=>{const o=await call(j.label,j.provider,j.endpoint,j.input,j.paid);
     if(!o&&j.src==='ch'){// 频道接口不可用时，改用搜索频道名，只留这个频道自己的视频
-      const h=$('#ch').value.trim().replace(/^@/,'');const o2=await call(`频道 ${h}（改用搜索）`,'sft','/free/youtube/search',{body:{query:h,limit:25}});
+      const h=$('#ch').value.trim().replace(/^@/,'');const o2=await call(`频道 ${h}（改用搜索）`,'sft','/free/youtube/search',{body:{query:h,limit:10}});
       if(o2)norm(j,{videos:rows(o2).filter(v=>handleOf(v).toLowerCase().replace(/\s/g,'')===h.toLowerCase())});render();return}
     norm(j,o);render()}));
   ['yt','tt','ch','x','xhs','dy'].forEach(k=>D[k]=dedupe(D[k]).sort((a,b)=>(b.views||b.likes)-(a.views||a.likes)));
