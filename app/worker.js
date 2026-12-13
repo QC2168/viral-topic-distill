@@ -56,9 +56,10 @@ export default {
       if (target.protocol !== 'https:' || isPrivateHost(target.hostname)) return json({ error: 'forbidden' }, 403);
       let r;
       try {
+        const ocRaw = (req.headers.get('x-opencode-session') || '').trim();
         r = await fetch(target.toString(), {
           method: 'POST',
-          headers: { authorization: `Bearer ${lk}`, 'content-type': 'application/json', 'user-agent': 'viral-topic-workbench/1.0' },
+          headers: { authorization: `Bearer ${lk}`, 'content-type': 'application/json', 'user-agent': 'viral-topic-workbench/1.0', 'x-opencode-session': /^[A-Za-z0-9._-]{1,128}$/.test(ocRaw) ? ocRaw : crypto.randomUUID() },
           body: JSON.stringify({ model: b.model, messages: b.messages, stream: !!b.stream }),
         });
       } catch { return json({ error: 'upstream unreachable' }, 502); }
@@ -71,7 +72,8 @@ export default {
       let target;
       try { target = new URL((url.searchParams.get('baseUrl') || '').replace(/\/+$/, '') + '/models'); } catch { return json({ error: 'bad url' }, 400); }
       if (target.protocol !== 'https:' || isPrivateHost(target.hostname)) return json({ error: 'forbidden' }, 403);
-      const headers = { 'user-agent': 'viral-topic-workbench/1.0' };
+      const ocRaw = (req.headers.get('x-opencode-session') || '').trim();
+      const headers = { 'user-agent': 'viral-topic-workbench/1.0', 'x-opencode-session': /^[A-Za-z0-9._-]{1,128}$/.test(ocRaw) ? ocRaw : crypto.randomUUID() };
       if (lk) headers.authorization = `Bearer ${lk}`;
       let r;
       try { r = await fetch(target.toString(), { headers }); }

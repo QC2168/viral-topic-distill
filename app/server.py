@@ -16,6 +16,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 API = 'https://api.monid.ai'
@@ -48,6 +49,12 @@ def _is_private_host(host):
         first = h.split(':')[0]
         return h in ('::1', '::') or first[:1] in ('f', 'F') and (first.lower().startswith(('fc', 'fd', 'fe8', 'fe9', 'fea', 'feb')))
     return False
+
+
+def _oc_session(raw):
+    # OpenCode Go 要求 x-opencode-session（每对话稳定 ID，用于路由/缓存）；未带时兜底生成
+    s = ''.join(c for c in (raw or '') if c.isalnum() or c in '-._')[:128]
+    return s or str(uuid.uuid4())
 
 
 def _llm_url_ok(pu):
@@ -139,7 +146,8 @@ class Handler(SimpleHTTPRequestHandler):
         target = base.rstrip('/') + '/models'
         if not _llm_url_ok(urllib.parse.urlparse(target)):
             return self.reply(403, {'error': 'forbidden'})
-        headers = {'User-Agent': 'viral-topic-workbench/1.0'}
+        headers = {'User-Agent': 'viral-topic-workbench/1.0',
+                   'x-opencode-session': _oc_session(self.headers.get('X-Opencode-Session'))}
         if k:
             headers['Authorization'] = f'Bearer {k}'
         req = urllib.request.Request(target, method='GET', headers=headers)
@@ -173,6 +181,7 @@ class Handler(SimpleHTTPRequestHandler):
         payload = json.dumps({'model': model, 'messages': messages, 'stream': stream}).encode()
         req = urllib.request.Request(target, data=payload, method='POST', headers={
             'Authorization': f'Bearer {k}', 'Content-Type': 'application/json',
+            'x-opencode-session': _oc_session(self.headers.get('X-Opencode-Session')),
             'User-Agent': 'viral-topic-workbench/1.0'})
         try:
             with urllib.request.urlopen(req, timeout=180) as r:

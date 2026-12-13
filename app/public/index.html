@@ -457,7 +457,7 @@ async function genKeywords(){
   btn.disabled=true;hint.textContent='AI 生成中…';busy=true;let text='';
   try{
     if(llmKey()){
-      const r=await fetch('/api/llm',{method:'POST',headers:{'Content-Type':'application/json','X-LLM-Key':llmKey()},body:JSON.stringify({baseUrl:$('#llmBase').value.trim()||'https://api.openai.com/v1',model:$('#llmModel').value.trim()||'gpt-4o-mini',stream:false,messages:[{role:'user',content:prompt}]})});
+      const r=await fetch('/api/llm',{method:'POST',headers:{'Content-Type':'application/json','X-LLM-Key':llmKey(),'X-Opencode-Session':ocSession()},body:JSON.stringify({baseUrl:$('#llmBase').value.trim()||'https://api.openai.com/v1',model:$('#llmModel').value.trim()||'gpt-4o-mini',stream:false,messages:[{role:'user',content:prompt}]})});
       const t=await r.text();let j=null;try{j=JSON.parse(t)}catch{}
       if(!r.ok)throw new Error('HTTP '+r.status+' '+((typeof j?.error==='string'?j.error:(j?.error?.message||''))||t.slice(0,100)));
       text=j?.choices?.[0]?.message?.content||j?.choices?.[0]?.text||'';
@@ -495,7 +495,7 @@ async function fetchModels(){
   if(!base){hint.textContent='先填 Base URL 再获取模型列表';return}
   btn.disabled=true;hint.textContent='获取模型列表中…';
   try{
-    const hdr={},lk=llmKey();if(lk)hdr['X-LLM-Key']=lk;
+    const hdr={'X-Opencode-Session':ocSession()},lk=llmKey();if(lk)hdr['X-LLM-Key']=lk;
     const r=await fetch('/api/llm-models?baseUrl='+encodeURIComponent(base),{headers:hdr});
     const t=await r.text();let j=null;try{j=JSON.parse(t)}catch{}
     if(!r.ok)throw new Error('HTTP '+r.status+' '+((typeof j?.error==='string'?j.error:(j?.error?.message||''))||t.slice(0,80)));
@@ -537,6 +537,9 @@ function plan(){const {J,deepN}=jobs();const free=J.filter(j=>!j.paid).length+de
 let D={yt:[],tt:[],ch:[],cm:[],rd:[],x:[],xhs:[],dy:[],runs:[]},busy=false,TOPICS=[],DEMO=false,INSIGHT='',genCtrl=null;
 const key=()=>$('#key').value.trim();
 const llmKey=()=>$('#llmKey').value.trim();
+// 会话 ID：OpenCode Go 要求每个对话带稳定的 x-opencode-session 头才能路由，本页会话内固定一个
+let __ocSession='';
+const ocSession=()=>{if(__ocSession)return __ocSession;try{__ocSession=sessionStorage.getItem('vt-session')||'';if(!__ocSession){__ocSession=crypto.randomUUID?crypto.randomUUID():'s'+Date.now()+Math.random().toString(36).slice(2);sessionStorage.setItem('vt-session',__ocSession)}}catch{__ocSession='s'+Date.now()+Math.random().toString(36).slice(2)}return __ocSession};
 const api=async(path,opt={})=>{const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json','X-Monid-Key':key(),...(opt.headers||{})}});let j=null;try{j=await r.json()}catch{}return {status:r.status,j}};
 const OVERFLOW=['download_link','content_type','link_expires_at','file_expires_at'];
 async function runMonid(provider,endpoint,input){
@@ -749,7 +752,7 @@ async function genByLlm(){
     try{const j=JSON.parse(d);const c=j.choices?.[0]?.delta?.content||j.choices?.[0]?.message?.content||j.choices?.[0]?.text||'';if(c)full+=c}catch{}};
   const paint=()=>{const p=splitInsight(full);INSIGHT=p.md;$('#insightBody').innerHTML=mdLite(p.md||'正在分析数据…')};
   try{
-    const r=await fetch('/api/llm',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-LLM-Key':llmKey()},
+    const r=await fetch('/api/llm',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-LLM-Key':llmKey(),'X-Opencode-Session':ocSession()},
       body:JSON.stringify({baseUrl:base,model,stream:true,messages:[{role:'system',content:'你是自媒体选题策划，输出中文。'},{role:'user',content:prompt}]})});
     if(!r.ok){const t=await r.text().catch(()=> '');throw new Error('HTTP '+r.status+(t?('：'+t.slice(0,200)):''))}
     const ct=r.headers.get('content-type')||'';
