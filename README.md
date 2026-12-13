@@ -69,6 +69,8 @@ python3 server.py
 
 浏览器打开 http://127.0.0.1:8765 。
 
+> 如果你想一键启动，又不想敲命令，只需要给你的 Agent 发送一句话：「帮我把 https://github.com/lonely-dance-lab/viral-topic-distill clone 下来，在 app 目录里启动本地服务，并打开页面」，剩下的交给它就行。
+
 **方式二：部署到 Cloudflare Workers**
 
 ```bash
