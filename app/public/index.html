@@ -223,6 +223,10 @@ details.log[open] summary::before{transform:rotate(90deg)}
 .li .v{text-align:right}
 .li .v b{display:block;font:800 15px ui-monospace,Menlo,monospace}
 .li .v span{font-size:11px;color:var(--faint)}
+.li .cm-thumb{width:68px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block;background:var(--sunk)}
+.li.has-cm-thumb{grid-template-columns:30px 68px minmax(0,1fr) 96px}
+.li .li-tx{min-width:0}
+@media(max-width:480px){.li.has-cm-thumb{grid-template-columns:24px 64px minmax(0,1fr) 72px;gap:8px}.li.has-cm-thumb .cm-thumb{width:64px}.li.has-cm-thumb .v b{font-size:13px}}
 .hbar{height:4px;border-radius:99px;background:var(--line);margin-top:6px;overflow:hidden}.hbar i{display:block;height:100%;border-radius:99px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
@@ -600,7 +604,7 @@ $('#go').addEventListener('click',async()=>{
     const T=[];
     D.tt.slice(0,3).forEach(v=>T.push(async()=>{const o=await call(`TikTok 字幕：${(v.title||'').slice(0,20)}`,'sft','/free/tiktok/transcript',{body:{video:v.url}});v.open=textOf(o).slice(0,240)}));
     filteredYt(D.ch.length?D.ch:D.yt).slice(0,3).forEach(v=>T.push(async()=>{const o=await call(`YouTube 热评：${(v.title||'').slice(0,20)}`,'sft','/free/youtube/comments',{body:{video:v.url,limit:20}});
-      rows(o).sort((a,b)=>(b.likes||0)-(a.likes||0)).slice(0,20).forEach(c=>D.cm.push({title:(c.text||'').replace(/\s+/g,' ').slice(0,400),likes:c.likes||0,from:v.title,url:v.url,fromViews:v.views||0,fromDate:v.date||''}))}));
+      rows(o).sort((a,b)=>(b.likes||0)-(a.likes||0)).slice(0,20).forEach(c=>D.cm.push({title:(c.text||'').replace(/\s+/g,' ').slice(0,400),likes:c.likes||0,from:v.title,url:v.url,fromThumb:v.thumb||'',fromViews:v.views||0,fromDate:v.date||''}))}));
     await pool(T);D.cm.sort((a,b)=>b.likes-a.likes);
   }
   busy=false;plan();$('#gen').disabled=!count();$('#outTitle').textContent='搜集完成';$('#prog i').style.width='100%';setTimeout(()=>$('#prog').classList.add('hidden'),800);
@@ -653,7 +657,8 @@ function renderList(){
       <div class="vm"><b>${fmt(val(k,x))}</b>${P[k][2]}<span class="who">${esc(x.ch?'@'+x.ch.replace(/^@/,''):'')}</span></div></div></a>`).join('')}</div>`;return}
   $('#listNote').textContent=k==='x'?'按浏览量排序':k==='cm'?'来源：已筛选 YouTube 前 3 条热门视频的热评 · 点击跳原视频 · 点「出选题」可看中文痛点分类':'按点赞排序';
   $('#list').innerHTML=`<div class="lst">${a.slice(0,30).map((x,i)=>{const sub=k==='rd'?`r/${x.sub} · ${fmt(x.comments)} 评论`:k==='x'?`@${x.u} · ${x.date} · ♥ ${fmt(x.likes)}`:k==='cm'?`来自：${x.from||''}`+(x.fromViews!=null?` · ${fmt(x.fromViews)} 播放`:'')+(x.fromDate?` · ${x.fromDate}`:''):`来自：${x.from}`;
-    return `<${x.url?`a href="${esc(x.url)}" target="_blank" rel="noopener"`:'div'} class="li"><span class="rk">${i+1}</span><div><div class="t">${esc(x.title)}</div><div class="s">${esc(sub)}</div><div class="hbar"><i style="width:${Math.max(2,val(k,x)/max*100)}%;background:${P[k][1]}"></i></div></div><div class="v"><b>${fmt(val(k,x))}</b><span>${P[k][2]}</span></div></${x.url?'a':'div'}>`}).join('')}</div>`;
+    const thumb=k==='cm'&&x.fromThumb?`<img class="cm-thumb" src="${esc(x.fromThumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.li')?.classList.remove('has-cm-thumb');this.remove()">`:'';
+    return `<${x.url?`a href="${esc(x.url)}" target="_blank" rel="noopener"`:'div'} class="li${thumb?' has-cm-thumb':''}"><span class="rk">${i+1}</span>${thumb}<div class="li-tx"><div class="t">${esc(x.title)}</div><div class="s">${esc(sub)}</div><div class="hbar"><i style="width:${Math.max(2,val(k,x)/max*100)}%;background:${P[k][1]}"></i></div></div><div class="v"><b>${fmt(val(k,x))}</b><span>${P[k][2]}</span></div></${x.url?'a':'div'}>`}).join('')}</div>`;
 }
 
 // ---------- 出选题 ----------
