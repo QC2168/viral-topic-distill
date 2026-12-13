@@ -199,6 +199,11 @@ details.log[open] summary::before{transform:rotate(90deg)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font:600 11.5px ui-monospace,Menlo,monospace;padding:2px 7px;border-radius:6px;background:var(--sunk);color:var(--mute)}
 .chip.hi{background:var(--green2);color:var(--green)}.chip.wa{background:var(--amber2);color:var(--amber)}
+.mpanel{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:6px;max-height:240px;overflow:auto}
+.mp-item{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 9px;border-radius:7px;font-size:13px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-item:hover{background:var(--sunk)}
+.mp-item.on{color:var(--blue);font-weight:700}
+.mp-empty{padding:8px 9px;font-size:12px;color:var(--mute)}
 .kwtags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .kwtag{background:var(--blue2);color:var(--blue);height:26px;font-size:12.5px;padding:0 8px;user-select:none}
 .kwx{border:0;background:none;color:inherit;font-weight:800;padding:0 0 0 5px;cursor:pointer;line-height:1;font-size:14px}
@@ -305,7 +310,7 @@ details.log[open] summary::before{transform:rotate(90deg)}
       <div class="f"><label for="llmBase">Base URL</label><input class="in" id="llmBase" type="url" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></div>
       <div class="f"><label for="llmKey">API Key</label><input class="in" id="llmKey" type="password" placeholder="自定义接口的 Key（留空走原 Gemini）" autocomplete="off" aria-label="自定义 AI 接口 API Key"></div>
       <p class="sm"><span>Key 只存本机浏览器，不写服务器日志</span></p>
-      <div class="f" style="margin-top:8px"><label for="llmModel">模型</label><div class="keyrow"><input class="in" id="llmModel" list="modelList" value="gpt-4o-mini" placeholder="选一个，或手填任意模型名"><button class="mini" id="llmFetch" type="button">获取模型列表</button></div><datalist id="modelList"><option value="gpt-4o-mini"></option><option value="gpt-4o"></option><option value="deepseek-chat"></option><option value="deepseek-reasoner"></option><option value="anthropic/claude-sonnet-4"></option></datalist><span class="sm" id="llmModelHint"></span></div>
+      <div class="f" style="margin-top:8px"><label for="llmModel">模型</label><div class="keyrow"><input class="in" id="llmModel" value="gpt-4o-mini" placeholder="点获取模型列表后下拉选择，或手填模型名"><button class="mini" id="llmFetch" type="button">获取模型列表</button></div><div class="mpanel hidden" id="modelPanel"><div id="modelListBox"></div></div><span class="sm" id="llmModelHint"></span></div>
       <p class="sm">填了自定义 Key 就用自定义接口出选题，留空自动走原来的 Monid Gemini。选套餐或点「获取模型列表」会自动拉最新模型填进下拉。</p>
     </div>
   </div>
@@ -316,7 +321,7 @@ details.log[open] summary::before{transform:rotate(90deg)}
       <button class="btn primary" id="go" type="button">开始搜集</button>
       <button class="btn" id="gen" type="button" disabled>出选题</button>
     </div>
-    <button class="mini on" id="rememberBtn" type="button" aria-pressed="true" style="width:100%;margin-top:8px">记住本机 Key：开</button>
+    <button class="mini on" id="rememberBtn" type="button" aria-pressed="true" style="width:100%;margin-top:8px">记住全部输入：开</button>
     <p class="foot-note">免费额度：每小时 50 次 · 出选题约 $0.001/次 · 出封面约 $0.03/张</p>
   </div>
 </aside>
@@ -397,22 +402,26 @@ function filteredYt(arr){
   return a;
 }
 
-// ---------- 表单记忆：底部统一开关控制两个 Key 是否记住（默认开，关了立即清除） ----------
+// ---------- 表单记忆：底部统一开关控制全部输入框是否记住（默认开，关了立即清除） ----------
 let rememberOn=localStorage.getItem('vt-remember')!=='0';
+if(!rememberOn){localStorage.removeItem('vt-form');localStorage.removeItem('vt-key');localStorage.removeItem('vt-llm-key')}
 const F=['me','kw','range','ytRange','ch','rd','xu','xhs','dy','llmBase','llmModel'];
 const saved=JSON.parse(localStorage.getItem('vt-form')||'{}');
 F.forEach(id=>{if(saved[id]!=null)$('#'+id).value=saved[id]});
 if(saved.deep!=null)$('#deep').checked=saved.deep;
 const sk=localStorage.getItem('vt-key');if(sk)$('#key').value=sk;
 const lk0=localStorage.getItem('vt-llm-key');if(lk0)$('#llmKey').value=lk0;
-function persist(){const o={};F.forEach(id=>o[id]=$('#'+id).value);o.deep=$('#deep').checked;localStorage.setItem('vt-form',JSON.stringify(o));
-  if(rememberOn&&$('#key').value)localStorage.setItem('vt-key',$('#key').value.trim());else localStorage.removeItem('vt-key');
-  if(rememberOn&&$('#llmKey').value)localStorage.setItem('vt-llm-key',$('#llmKey').value.trim());else localStorage.removeItem('vt-llm-key');plan()}
-function paintRemember(){const b=$('#rememberBtn');b.textContent=rememberOn?'记住本机 Key：开':'记住本机 Key：关（本机不保存）';b.classList.toggle('on',rememberOn);b.setAttribute('aria-pressed',String(rememberOn))}
+function persist(){
+  if(rememberOn){const o={};F.forEach(id=>o[id]=$('#'+id).value);o.deep=$('#deep').checked;localStorage.setItem('vt-form',JSON.stringify(o));
+    if($('#key').value)localStorage.setItem('vt-key',$('#key').value.trim());else localStorage.removeItem('vt-key');
+    if($('#llmKey').value)localStorage.setItem('vt-llm-key',$('#llmKey').value.trim());else localStorage.removeItem('vt-llm-key')}
+  else{localStorage.removeItem('vt-form');localStorage.removeItem('vt-key');localStorage.removeItem('vt-llm-key')}
+  plan()}
+function paintRemember(){const b=$('#rememberBtn');b.textContent=rememberOn?'记住全部输入：开':'记住全部输入：关（本机不保存）';b.classList.toggle('on',rememberOn);b.setAttribute('aria-pressed',String(rememberOn))}
 $('#rememberBtn').addEventListener('click',()=>{
   rememberOn=!rememberOn;localStorage.setItem('vt-remember',rememberOn?'1':'0');
-  if(!rememberOn){localStorage.removeItem('vt-key');localStorage.removeItem('vt-llm-key')}
-  else{if($('#key').value)localStorage.setItem('vt-key',$('#key').value.trim());if($('#llmKey').value)localStorage.setItem('vt-llm-key',$('#llmKey').value.trim())}
+  if(!rememberOn){localStorage.removeItem('vt-form');localStorage.removeItem('vt-key');localStorage.removeItem('vt-llm-key')}
+  else persist();
   paintRemember();
 });
 paintRemember();
@@ -468,6 +477,19 @@ $('#kwGen').addEventListener('click',genKeywords);
 
 // ---------- AI 套餐预设 + 获取模型列表 ----------
 const LLM_PRESETS={zen:{base:'https://opencode.ai/zen/v1',model:'deepseek-v4.1-flash'},go:{base:'https://opencode.ai/zen/go/v1',model:'deepseek-v4.1-flash'},openai:{base:'https://api.openai.com/v1',model:'gpt-4o-mini'},deepseek:{base:'https://api.deepseek.com/v1',model:'deepseek-chat'},openrouter:{base:'https://openrouter.ai/api/v1',model:'anthropic/claude-sonnet-4'},ollama:{base:'http://127.0.0.1:11434/v1',model:''}};
+// 模型下拉面板（自定义样式，点模型框展开；不再用原生 datalist）
+let modelOptions=['gpt-4o-mini','gpt-4o','deepseek-chat','deepseek-reasoner','anthropic/claude-sonnet-4'];
+function renderModelPanel(){
+  const cur=$('#llmModel').value;
+  $('#modelListBox').innerHTML=modelOptions.length?modelOptions.map(id=>`<button type="button" class="mp-item${id===cur?' on':''}" data-v="${esc(id)}">${esc(id)}</button>`).join(''):'<div class="mp-empty">暂无模型，点「获取模型列表」拉取，或直接手填模型名</div>';
+}
+function openModelPanel(){renderModelPanel();$('#modelPanel').classList.remove('hidden')}
+function closeModelPanel(){$('#modelPanel').classList.add('hidden')}
+$('#llmModel').addEventListener('focus',openModelPanel);
+$('#llmModel').addEventListener('click',openModelPanel);
+$('#llmModel').addEventListener('keydown',e=>{if(e.key==='Escape')closeModelPanel()});
+$('#modelListBox').addEventListener('click',e=>{const b=e.target.closest('.mp-item');if(!b)return;$('#llmModel').value=b.dataset.v;persist();closeModelPanel()});
+document.addEventListener('click',e=>{if(!e.target.closest('#modelPanel')&&!e.target.closest('#llmModel')&&!e.target.closest('#llmFetch'))closeModelPanel()});
 async function fetchModels(){
   const base=($('#llmBase').value.trim()).replace(/\/+$/,''),hint=$('#llmModelHint'),btn=$('#llmFetch');
   if(!base){hint.textContent='先填 Base URL 再获取模型列表';return}
@@ -482,9 +504,10 @@ async function fetchModels(){
     if(ms.some(m=>m&&typeof m==='object'&&(m.recommended_api||m.type)))ms=ms.filter(m=>m&&(!m.recommended_api||m.recommended_api==='chat-completions')&&(!m.type||m.type==='chat'));
     const ids=[...new Set(ms.map(m=>typeof m==='string'?m:m?.id).filter(Boolean).map(String))];
     if(!ids.length)throw new Error('接口没返回可用模型（可继续手填模型名）');
-    $('#modelList').innerHTML=ids.map(id=>`<option value="${esc(id)}"></option>`).join('');
+    modelOptions=ids;
     if(!$('#llmModel').value.trim())$('#llmModel').value=ids[0];
-    hint.textContent=`已获取 ${ids.length} 个模型，点模型框输入即可下拉选择`;
+    openModelPanel();
+    hint.textContent=`已获取 ${ids.length} 个模型，点下方列表中的模型即可`;
   }catch(e){hint.textContent='获取失败：'+(e.message||'网络出错')+'（可继续手填模型名）'}
   finally{btn.disabled=false}
 }
