@@ -803,7 +803,7 @@ $('#dl').addEventListener('click',()=>{const {runs,...rest}=D;const b=new Blob([
 // ---------- 示例 ----------
 $('#demo').addEventListener('click',async()=>{
   const s=await (await fetch('sample.json')).json();DEMO=true;
-  Object.entries(s.form||{}).forEach(([k,v])=>{const el=$('#'+k);if(el&&!el.value)el.value=v});renderKwTags();plan();
+  {const sv=JSON.parse(localStorage.getItem('vt-form')||'{}');Object.entries(s.form||{}).forEach(([k,v])=>{const el=$('#'+k);if(el&&!el.value&&!(k in sv))el.value=v})}renderKwTags();plan();
   D={...s,runs:[]};TOPICS=s.topics;INSIGHT='';$('#insight').classList.add('hidden');$('#stopGen').classList.add('hidden');$('#topicNote').textContent='根据这次搜集的数据生成，每条都带依据';showOut('示例：AI 视频赛道');$('#demoFlag').classList.remove('hidden');$('#prog').classList.add('hidden');$('#log').innerHTML='';
   cur='tt';render();stat();showTopics();$('#gen').disabled=false;
 });
