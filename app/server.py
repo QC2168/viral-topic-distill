@@ -50,6 +50,14 @@ def _is_private_host(host):
     return False
 
 
+def _llm_url_ok(pu):
+    # 自定义接口 SSRF：https 拦截内网/私网/回环；http 仅放行本机回环（接本地 Ollama）
+    host = pu.hostname or ''
+    if pu.scheme == 'https':
+        return not _is_private_host(host)
+    return pu.scheme == 'http' and host in ('127.0.0.1', 'localhost', '::1')
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=os.path.join(HERE, 'public'), **kw)
@@ -67,13 +75,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def guard(self, header='X-Monid-Key', maxlen=400):
+    def guard(self, header='X-Monid-Key', maxlen=400, required=True):
         origin = self.headers.get('Origin') or ''
         if origin and urllib.parse.urlparse(origin).hostname not in ('127.0.0.1', 'localhost'):
             self.reply(403, {'error': 'forbidden'})
             return None
         k = (self.headers.get(header) or '').strip()
-        if not k or len(k) > maxlen:
+        if len(k) > maxlen or (required and not k):
             self.reply(400, {'error': '缺少 Key'})
             return None
         return k
@@ -82,6 +90,8 @@ class Handler(SimpleHTTPRequestHandler):
         p = urllib.parse.urlparse(self.path)
         if not p.path.startswith('/api/'):
             return super().do_GET()
+        if p.path == '/api/llm-models':
+            return self._llm_models(p)
         k = self.guard()
         if not k:
             return
@@ -118,6 +128,29 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(400, {'error': 'bad request'})
         return self.reply(*forward('POST', '/v1/run', k, body))
 
+    def _llm_models(self, p):
+        # 拉取自定义接口的模型列表（GET {baseUrl}/models）；Key 可选（公开列表接口），绝不打印
+        k = self.guard('X-LLM-Key', 4000, required=False)
+        if k is None:
+            return
+        base = (urllib.parse.parse_qs(p.query).get('baseUrl', [''])[0] or '').strip()
+        if not base:
+            return self.reply(400, {'error': 'bad request'})
+        target = base.rstrip('/') + '/models'
+        if not _llm_url_ok(urllib.parse.urlparse(target)):
+            return self.reply(403, {'error': 'forbidden'})
+        headers = {'User-Agent': 'viral-topic-workbench/1.0'}
+        if k:
+            headers['Authorization'] = f'Bearer {k}'
+        req = urllib.request.Request(target, method='GET', headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return self.reply(r.status, r.read())
+        except urllib.error.HTTPError as e:
+            return self.reply(e.code, e.read())
+        except Exception:
+            return self.reply(502, {'error': 'upstream unreachable'})
+
     def _llm(self):
         # 自定义 OpenAI 兼容接口：Key 只从请求头读、转发给用户填的 Base URL，绝不打印/落盘
         k = self.guard('X-LLM-Key', 4000)
@@ -135,15 +168,7 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             return self.reply(400, {'error': 'bad request'})
         target = base.rstrip('/') + '/chat/completions'
-        pu = urllib.parse.urlparse(target)
-        host = pu.hostname or ''
-        # SSRF：https 拦截内网/私网/回环；http 仅放行本机回环（接本地 Ollama）
-        if pu.scheme == 'https':
-            if _is_private_host(host):
-                return self.reply(403, {'error': 'forbidden'})
-        elif pu.scheme == 'http' and host in ('127.0.0.1', 'localhost', '::1'):
-            pass
-        else:
+        if not _llm_url_ok(urllib.parse.urlparse(target)):
             return self.reply(403, {'error': 'forbidden'})
         payload = json.dumps({'model': model, 'messages': messages, 'stream': stream}).encode()
         req = urllib.request.Request(target, data=payload, method='POST', headers={

@@ -198,6 +198,10 @@ details.log[open] summary::before{transform:rotate(90deg)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font:600 11.5px ui-monospace,Menlo,monospace;padding:2px 7px;border-radius:6px;background:var(--sunk);color:var(--mute)}
 .chip.hi{background:var(--green2);color:var(--green)}.chip.wa{background:var(--amber2);color:var(--amber)}
+.kwtags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.kwtag{background:var(--blue2);color:var(--blue);height:26px;font-size:12.5px;padding:0 8px;user-select:none}
+.kwx{border:0;background:none;color:inherit;font-weight:800;padding:0 0 0 5px;cursor:pointer;line-height:1;font-size:14px}
+.kwedit{width:140px;height:28px}
 .cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .cmp div{background:var(--sunk);border-radius:10px;padding:10px 12px}
 .cmp b{display:block;font:800 20px ui-monospace,Menlo,monospace}
@@ -259,7 +263,12 @@ details.log[open] summary::before{transform:rotate(90deg)}
     <div class="grp">
       <p class="gh3"><span class="n">2</span>搜什么<span class="tag free">免费</span></p>
       <div class="f"><label for="me">我的定位（出选题时参考）</label><input class="in" id="me" type="text" placeholder="例：我做 AI 视频教程，发 X 和小红书"></div>
-      <div class="f"><label for="kw">赛道关键词 · YouTube 和 TikTok 都搜</label><input class="in" id="kw" type="text" placeholder="AI video, AI tools"></div>
+      <div class="f"><label for="kwAdd">赛道关键词 · YouTube 和 TikTok 都搜</label>
+        <input type="hidden" id="kw">
+        <div class="kwtags" id="kwTags"></div>
+        <div class="keyrow" style="margin-top:6px"><input class="in" id="kwAdd" type="text" placeholder="输入关键词，回车添加，如 AI video"><button class="mini" id="kwAddBtn" type="button">添加</button></div>
+        <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini" id="kwGen" type="button">AI 生成关键词</button><span class="sm" id="kwHint" style="margin:0">根据上方定位生成英文关键词</span></div>
+      </div>
       <div class="two">
         <div class="f"><label for="ch">YouTube 对标频道</label><input class="in" id="ch" type="text" placeholder="@TheoreticallyMedia"></div>
         <div class="f"><label for="rd">Reddit 社区</label><input class="in" id="rd" type="text" placeholder="aivideo"></div>
@@ -291,11 +300,12 @@ details.log[open] summary::before{transform:rotate(90deg)}
 
     <div class="grp">
       <p class="gh3"><span class="n">4</span>AI 分析配置<span class="tag free">可选</span></p>
+      <div class="f"><label for="llmPreset">快速选择套餐</label><select class="in" id="llmPreset"><option value="">自定义（手填）</option><option value="zen">OpenCode Zen（按量）</option><option value="go">OpenCode Go（订阅）</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="ollama">本地 Ollama</option></select></div>
       <div class="f"><label for="llmBase">Base URL</label><input class="in" id="llmBase" type="url" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></div>
       <div class="f"><label for="llmKey">API Key</label><input class="in" id="llmKey" type="password" placeholder="自定义接口的 Key（留空走原 Gemini）" autocomplete="off" aria-label="自定义 AI 接口 API Key"></div>
       <p class="sm"><label class="chk"><input type="checkbox" id="llmRemember">记住在这台电脑上</label><span>Key 只存本机浏览器，不写服务器日志</span></p>
-      <div class="f" style="margin-top:8px"><label for="llmModel">模型</label><input class="in" id="llmModel" list="modelList" value="gpt-4o-mini" placeholder="选一个，或手填任意模型名"><datalist id="modelList"><option value="gpt-4o-mini"></option><option value="gpt-4o"></option><option value="deepseek-chat"></option><option value="deepseek-reasoner"></option><option value="anthropic/claude-sonnet-4"></option></datalist></div>
-      <p class="sm">填了自定义 Key 就用自定义接口出选题，留空自动走原来的 Monid Gemini。</p>
+      <div class="f" style="margin-top:8px"><label for="llmModel">模型</label><div class="keyrow"><input class="in" id="llmModel" list="modelList" value="gpt-4o-mini" placeholder="选一个，或手填任意模型名"><button class="mini" id="llmFetch" type="button">获取模型列表</button></div><datalist id="modelList"><option value="gpt-4o-mini"></option><option value="gpt-4o"></option><option value="deepseek-chat"></option><option value="deepseek-reasoner"></option><option value="anthropic/claude-sonnet-4"></option></datalist><span class="sm" id="llmModelHint"></span></div>
+      <p class="sm">填了自定义 Key 就用自定义接口出选题，留空自动走原来的 Monid Gemini。选套餐或点「获取模型列表」会自动拉最新模型填进下拉。</p>
     </div>
   </div>
 
@@ -397,6 +407,79 @@ function persist(){const o={};F.forEach(id=>o[id]=$('#'+id).value);o.deep=$('#de
   if($('#llmRemember').checked&&$('#llmKey').value)localStorage.setItem('vt-llm-key',$('#llmKey').value.trim());else localStorage.removeItem('vt-llm-key');plan()}
 document.querySelectorAll('aside input,aside select').forEach(el=>el.addEventListener('input',persist));
 $('#remember').addEventListener('change',persist);$('#deep').addEventListener('change',persist);$('#llmRemember').addEventListener('change',persist);
+
+// ---------- 赛道关键词 TAG 管理 + AI 生成（#kw 隐藏域仍是数据源，jobs/持久化不变） ----------
+const kwList=()=>list($('#kw').value);
+function renderKwTags(){
+  const ks=kwList();
+  $('#kwTags').innerHTML=ks.length?ks.map((k,i)=>`<span class="tag kwtag" title="双击修改">${esc(k)}<button type="button" class="kwx" data-i="${i}" aria-label="删除关键词 ${esc(k)}">×</button></span>`).join(''):'<span style="font-size:12px;color:var(--faint)">还没关键词，输入添加或点下方 AI 生成</span>';
+}
+function setKw(arr){const seen=new Set(),out=[];arr.forEach(s=>{s=String(s||'').trim();const k=s.toLowerCase();if(s&&!seen.has(k)){seen.add(k);out.push(s)}});$('#kw').value=out.join(', ');renderKwTags();persist()}
+function addKwFromInput(){const inp=$('#kwAdd'),vs=list(inp.value);if(!vs.length){inp.focus();return}setKw([...kwList(),...vs]);inp.value='';inp.focus()}
+$('#kwAddBtn').addEventListener('click',addKwFromInput);
+$('#kwAdd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addKwFromInput()}});
+$('#kwTags').addEventListener('click',e=>{const x=e.target.closest('.kwx');if(!x)return;const a=kwList();a.splice(+x.dataset.i,1);setKw(a)});
+$('#kwTags').addEventListener('dblclick',e=>{
+  const t=e.target.closest('.kwtag');if(!t||e.target.closest('.kwx'))return;
+  const i=+t.querySelector('.kwx').dataset.i,inp=document.createElement('input');
+  inp.className='in kwedit';inp.value=kwList()[i]||'';inp.setAttribute('aria-label','编辑关键词');
+  t.replaceWith(inp);inp.focus();inp.select();let done=false;
+  const commit=()=>{if(done)return;done=true;const v=inp.value.trim(),a=kwList();if(v)a[i]=v;else a.splice(i,1);setKw(a)};
+  inp.addEventListener('blur',commit);
+  inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();commit()}else if(ev.key==='Escape'){done=true;renderKwTags()}});
+});
+renderKwTags();
+async function genKeywords(){
+  const hint=$('#kwHint'),btn=$('#kwGen');
+  if(busy){hint.textContent='正在忙，稍等完成后再生成';return}
+  const me=$('#me').value.trim();
+  const prompt=`你是自媒体赛道关键词策划。我的定位是：${me||'（未填定位，请根据已有关键词「'+$('#kw').value+'」推断所属赛道）'}。\n请生成 3-5 个适合在 YouTube 和 TikTok 搜索爆款视频的英文关键词（可带空格的短语，如 AI video generator），只输出逗号分隔的关键词，不要解释、不要编号、不要引号。例如：AI video, AI filmmaking, text to video`;
+  btn.disabled=true;hint.textContent='AI 生成中…';busy=true;let text='';
+  try{
+    if(llmKey()){
+      const r=await fetch('/api/llm',{method:'POST',headers:{'Content-Type':'application/json','X-LLM-Key':llmKey()},body:JSON.stringify({baseUrl:$('#llmBase').value.trim()||'https://api.openai.com/v1',model:$('#llmModel').value.trim()||'gpt-4o-mini',stream:false,messages:[{role:'user',content:prompt}]})});
+      const t=await r.text();let j=null;try{j=JSON.parse(t)}catch{}
+      if(!r.ok)throw new Error('HTTP '+r.status+' '+((typeof j?.error==='string'?j.error:(j?.error?.message||''))||t.slice(0,100)));
+      text=j?.choices?.[0]?.message?.content||j?.choices?.[0]?.text||'';
+      if(!text&&t.includes('data:'))t.split('\n').forEach(l=>{if(l.startsWith('data:')){try{const jj=JSON.parse(l.slice(5));text+=jj.choices?.[0]?.delta?.content||''}catch{}}});
+    }else{
+      if(!key()){hint.textContent='先填 Monid Key（或在第 4 组填自定义 API Key）';return}
+      const o=await call('AI 生成关键词（Gemini · mrscraper）','mrscraper','/gemini/ask',{body:{query:prompt}},true);text=answerOf(o);
+      if(!list(text).length){const o2=await call('AI 生成关键词（Gemini · cloro，备用）','cloro','/gemini/ask',{body:{prompt,country:'US'}},true);text=answerOf(o2)||text}
+    }
+    const ks=list(text).map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)、])\s*/,'').replace(/^["'`“”‘’]+|["'`“”‘’]+$/g,'').trim()).filter(Boolean).slice(0,8);
+    if(ks.length){setKw(ks);hint.textContent=`已生成 ${ks.length} 个关键词（点 × 删除，双击 TAG 快速修改）`}
+    else hint.textContent='没生成出关键词，再点一次';
+  }catch(e){hint.textContent='生成失败：'+((e&&e.message)||'网络出错')}
+  finally{btn.disabled=false;busy=false;plan()}
+}
+$('#kwGen').addEventListener('click',genKeywords);
+
+// ---------- AI 套餐预设 + 获取模型列表 ----------
+const LLM_PRESETS={zen:{base:'https://opencode.ai/zen/v1',model:'deepseek-v4.1-flash'},go:{base:'https://opencode.ai/zen/go/v1',model:'deepseek-v4.1-flash'},openai:{base:'https://api.openai.com/v1',model:'gpt-4o-mini'},deepseek:{base:'https://api.deepseek.com/v1',model:'deepseek-chat'},openrouter:{base:'https://openrouter.ai/api/v1',model:'anthropic/claude-sonnet-4'},ollama:{base:'http://127.0.0.1:11434/v1',model:''}};
+async function fetchModels(){
+  const base=($('#llmBase').value.trim()).replace(/\/+$/,''),hint=$('#llmModelHint'),btn=$('#llmFetch');
+  if(!base){hint.textContent='先填 Base URL 再获取模型列表';return}
+  btn.disabled=true;hint.textContent='获取模型列表中…';
+  try{
+    const hdr={},lk=llmKey();if(lk)hdr['X-LLM-Key']=lk;
+    const r=await fetch('/api/llm-models?baseUrl='+encodeURIComponent(base),{headers:hdr});
+    const t=await r.text();let j=null;try{j=JSON.parse(t)}catch{}
+    if(!r.ok)throw new Error('HTTP '+r.status+' '+((typeof j?.error==='string'?j.error:(j?.error?.message||''))||t.slice(0,80)));
+    let ms=Array.isArray(j?.data)?j.data:Array.isArray(j?.models)?j.models:(Array.isArray(j)?j:[]);
+    // 有协议标记时只留对话模型（Zen/Go 的 Claude/GPT/Gemini 走其它协议，选了会 400）
+    if(ms.some(m=>m&&typeof m==='object'&&(m.recommended_api||m.type)))ms=ms.filter(m=>m&&(!m.recommended_api||m.recommended_api==='chat-completions')&&(!m.type||m.type==='chat'));
+    const ids=[...new Set(ms.map(m=>typeof m==='string'?m:m?.id).filter(Boolean).map(String))];
+    if(!ids.length)throw new Error('接口没返回可用模型（可继续手填模型名）');
+    $('#modelList').innerHTML=ids.map(id=>`<option value="${esc(id)}"></option>`).join('');
+    if(!$('#llmModel').value.trim())$('#llmModel').value=ids[0];
+    hint.textContent=`已获取 ${ids.length} 个模型，点模型框输入即可下拉选择`;
+  }catch(e){hint.textContent='获取失败：'+(e.message||'网络出错')+'（可继续手填模型名）'}
+  finally{btn.disabled=false}
+}
+$('#llmFetch').addEventListener('click',fetchModels);
+$('#llmPreset').addEventListener('change',e=>{const p=LLM_PRESETS[e.target.value];if(!p)return;$('#llmBase').value=p.base;if(p.model)$('#llmModel').value=p.model;persist();fetchModels()});
+$('#llmBase').addEventListener('input',()=>{$('#llmPreset').value=''});
 
 // ---------- 调用计划 ----------
 function jobs(){
@@ -683,7 +766,7 @@ $('#dl').addEventListener('click',()=>{const {runs,...rest}=D;const b=new Blob([
 // ---------- 示例 ----------
 $('#demo').addEventListener('click',async()=>{
   const s=await (await fetch('sample.json')).json();DEMO=true;
-  Object.entries(s.form||{}).forEach(([k,v])=>{const el=$('#'+k);if(el&&!el.value)el.value=v});plan();
+  Object.entries(s.form||{}).forEach(([k,v])=>{const el=$('#'+k);if(el&&!el.value)el.value=v});renderKwTags();plan();
   D={...s,runs:[]};TOPICS=s.topics;INSIGHT='';$('#insight').classList.add('hidden');$('#stopGen').classList.add('hidden');$('#topicNote').textContent='根据这次搜集的数据生成，每条都带依据';showOut('示例：AI 视频赛道');$('#demoFlag').classList.remove('hidden');$('#prog').classList.add('hidden');$('#log').innerHTML='';
   cur='tt';render();stat();showTopics();$('#gen').disabled=false;
 });

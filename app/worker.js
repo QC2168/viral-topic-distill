@@ -65,6 +65,20 @@ export default {
       return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'text/event-stream', 'cache-control': 'no-store' } });
     }
 
+    // 拉取自定义接口的模型列表（GET {baseUrl}/models）；Key 可选，绝不记录
+    if (url.pathname === '/api/llm-models' && req.method === 'GET') {
+      const lk = (req.headers.get('x-llm-key') || '').trim().slice(0, 4000);
+      let target;
+      try { target = new URL((url.searchParams.get('baseUrl') || '').replace(/\/+$/, '') + '/models'); } catch { return json({ error: 'bad url' }, 400); }
+      if (target.protocol !== 'https:' || isPrivateHost(target.hostname)) return json({ error: 'forbidden' }, 403);
+      const headers = { 'user-agent': 'viral-topic-workbench/1.0' };
+      if (lk) headers.authorization = `Bearer ${lk}`;
+      let r;
+      try { r = await fetch(target.toString(), { headers }); }
+      catch { return json({ error: 'upstream unreachable' }, 502); }
+      return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'application/json', 'cache-control': 'no-store' } });
+    }
+
     const key = (req.headers.get('x-monid-key') || '').trim();
     if (!key || key.length > 400) return json({ error: '缺少 Key' }, 400);
 
