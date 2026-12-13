@@ -64,6 +64,7 @@ aside{background:var(--card);border-right:1px solid var(--line);display:flex;fle
 .keyrow{display:grid;grid-template-columns:1fr auto;gap:6px}
 .mini{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:12.5px;font-weight:600;white-space:nowrap}
 .mini:hover{background:var(--sunk)}
+.mini.on{border-color:var(--blue);color:var(--blue);font-weight:700}
 .sm{font-size:12px;color:var(--mute);margin:5px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .sm a{color:var(--blue);text-decoration:none;font-weight:600}.sm a:hover{text-decoration:underline}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);cursor:pointer;user-select:none}
@@ -257,7 +258,7 @@ details.log[open] summary::before{transform:rotate(90deg)}
           <a class="gk" href="https://app.monid.ai/access/api-keys" target="_blank" rel="noopener"><span class="gk-n">2</span>创建 Key</a>
         </div>
       </div>
-      <p class="sm"><label class="chk"><input type="checkbox" id="remember">记住在这台电脑上</label><span>Key 只做转发，不保存</span></p>
+      <p class="sm"><span>Key 只做转发，不保存</span></p>
     </div>
 
     <div class="grp">
@@ -303,7 +304,7 @@ details.log[open] summary::before{transform:rotate(90deg)}
       <div class="f"><label for="llmPreset">快速选择套餐</label><select class="in" id="llmPreset"><option value="">自定义（手填）</option><option value="zen">OpenCode Zen（按量）</option><option value="go">OpenCode Go（订阅）</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option><option value="ollama">本地 Ollama</option></select></div>
       <div class="f"><label for="llmBase">Base URL</label><input class="in" id="llmBase" type="url" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></div>
       <div class="f"><label for="llmKey">API Key</label><input class="in" id="llmKey" type="password" placeholder="自定义接口的 Key（留空走原 Gemini）" autocomplete="off" aria-label="自定义 AI 接口 API Key"></div>
-      <p class="sm"><label class="chk"><input type="checkbox" id="llmRemember">记住在这台电脑上</label><span>Key 只存本机浏览器，不写服务器日志</span></p>
+      <p class="sm"><span>Key 只存本机浏览器，不写服务器日志</span></p>
       <div class="f" style="margin-top:8px"><label for="llmModel">模型</label><div class="keyrow"><input class="in" id="llmModel" list="modelList" value="gpt-4o-mini" placeholder="选一个，或手填任意模型名"><button class="mini" id="llmFetch" type="button">获取模型列表</button></div><datalist id="modelList"><option value="gpt-4o-mini"></option><option value="gpt-4o"></option><option value="deepseek-chat"></option><option value="deepseek-reasoner"></option><option value="anthropic/claude-sonnet-4"></option></datalist><span class="sm" id="llmModelHint"></span></div>
       <p class="sm">填了自定义 Key 就用自定义接口出选题，留空自动走原来的 Monid Gemini。选套餐或点「获取模型列表」会自动拉最新模型填进下拉。</p>
     </div>
@@ -315,6 +316,7 @@ details.log[open] summary::before{transform:rotate(90deg)}
       <button class="btn primary" id="go" type="button">开始搜集</button>
       <button class="btn" id="gen" type="button" disabled>出选题</button>
     </div>
+    <button class="mini on" id="rememberBtn" type="button" aria-pressed="true" style="width:100%;margin-top:8px">记住本机 Key：开</button>
     <p class="foot-note">免费额度：每小时 50 次 · 出选题约 $0.001/次 · 出封面约 $0.03/张</p>
   </div>
 </aside>
@@ -395,18 +397,27 @@ function filteredYt(arr){
   return a;
 }
 
-// ---------- 表单记忆：Key 只有勾选「记住」才存 ----------
+// ---------- 表单记忆：底部统一开关控制两个 Key 是否记住（默认开，关了立即清除） ----------
+let rememberOn=localStorage.getItem('vt-remember')!=='0';
 const F=['me','kw','range','ytRange','ch','rd','xu','xhs','dy','llmBase','llmModel'];
 const saved=JSON.parse(localStorage.getItem('vt-form')||'{}');
 F.forEach(id=>{if(saved[id]!=null)$('#'+id).value=saved[id]});
 if(saved.deep!=null)$('#deep').checked=saved.deep;
-const sk=localStorage.getItem('vt-key');if(sk){$('#key').value=sk;$('#remember').checked=true}
-const lk0=localStorage.getItem('vt-llm-key');if(lk0){$('#llmKey').value=lk0;$('#llmRemember').checked=true}
+const sk=localStorage.getItem('vt-key');if(sk)$('#key').value=sk;
+const lk0=localStorage.getItem('vt-llm-key');if(lk0)$('#llmKey').value=lk0;
 function persist(){const o={};F.forEach(id=>o[id]=$('#'+id).value);o.deep=$('#deep').checked;localStorage.setItem('vt-form',JSON.stringify(o));
-  if($('#remember').checked&&$('#key').value)localStorage.setItem('vt-key',$('#key').value.trim());else localStorage.removeItem('vt-key');
-  if($('#llmRemember').checked&&$('#llmKey').value)localStorage.setItem('vt-llm-key',$('#llmKey').value.trim());else localStorage.removeItem('vt-llm-key');plan()}
+  if(rememberOn&&$('#key').value)localStorage.setItem('vt-key',$('#key').value.trim());else localStorage.removeItem('vt-key');
+  if(rememberOn&&$('#llmKey').value)localStorage.setItem('vt-llm-key',$('#llmKey').value.trim());else localStorage.removeItem('vt-llm-key');plan()}
+function paintRemember(){const b=$('#rememberBtn');b.textContent=rememberOn?'记住本机 Key：开':'记住本机 Key：关（本机不保存）';b.classList.toggle('on',rememberOn);b.setAttribute('aria-pressed',String(rememberOn))}
+$('#rememberBtn').addEventListener('click',()=>{
+  rememberOn=!rememberOn;localStorage.setItem('vt-remember',rememberOn?'1':'0');
+  if(!rememberOn){localStorage.removeItem('vt-key');localStorage.removeItem('vt-llm-key')}
+  else{if($('#key').value)localStorage.setItem('vt-key',$('#key').value.trim());if($('#llmKey').value)localStorage.setItem('vt-llm-key',$('#llmKey').value.trim())}
+  paintRemember();
+});
+paintRemember();
 document.querySelectorAll('aside input,aside select').forEach(el=>el.addEventListener('input',persist));
-$('#remember').addEventListener('change',persist);$('#deep').addEventListener('change',persist);$('#llmRemember').addEventListener('change',persist);
+$('#deep').addEventListener('change',persist);
 
 // ---------- 赛道关键词 TAG 管理 + AI 生成（#kw 隐藏域仍是数据源，jobs/持久化不变） ----------
 const kwList=()=>list($('#kw').value);
