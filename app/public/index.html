@@ -155,6 +155,10 @@ details.log[open] summary::before{transform:rotate(90deg)}
 .skeleton{height:76px;border-radius:12px;background:linear-gradient(90deg,var(--sunk),var(--line),var(--sunk));background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 .err-box{background:var(--red2);color:var(--red);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.insight{border:1px solid var(--line);border-radius:12px;background:var(--sunk);padding:14px 16px;margin-bottom:12px;font-size:13px}
+.insight h3{font-size:14px;margin:0 0 6px}.insight h4{font-size:13px;margin:10px 0 4px}
+.insight p{margin:4px 0}.insight ul{margin:4px 0;padding-left:20px}
+.insight code{background:var(--card);padding:0 4px;border-radius:4px}
 
 /* 平台总览 */
 .ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
@@ -262,8 +266,11 @@ details.log[open] summary::before{transform:rotate(90deg)}
       </div>
       <div class="two">
         <div class="f"><label for="range">TikTok 时间</label><select class="in" id="range"><option value="this-week">近一周</option><option value="this-month" selected>近一个月</option><option value="">不限</option></select></div>
-        <div class="f"><label>&nbsp;</label><label class="chk" style="height:34px"><input type="checkbox" id="deep" checked>读开头字幕和热评</label></div>
+        <div class="f"><label for="ytRange" title="同步作用于列表、热评抓取与出选题">YouTube 时间</label><select class="in" id="ytRange" title="同步作用于列表、热评抓取与出选题"><option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="90">近 90 天</option><option value="">全部</option></select></div>
       </div>
+      <p class="sm">YouTube 时间筛选同步作用于列表、热评抓取与出选题。</p>
+      <div class="f" style="margin-top:8px"><label class="chk"><input type="checkbox" id="deep" checked>读开头字幕和热评</label>
+      <p class="sm">自动抓取 TikTok 前 3 条开头字幕 + 已筛选 YouTube 前 3 条热门视频各 20 条热评，供 AI 分析观众痛点（消耗免费额度 6 次）。</p></div>
     </div>
 
     <div class="grp">
@@ -280,6 +287,15 @@ details.log[open] summary::before{transform:rotate(90deg)}
         <label class="pf-l" for="dy"><span class="pf-ic ic-dy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 4h2.7c.3 1.9 1.6 3.3 3.4 3.6v2.7c-1.3 0-2.5-.4-3.5-1v5.9a5.3 5.3 0 1 1-5.3-5.3c.3 0 .6 0 .9.1v2.8a2.6 2.6 0 1 0 1.8 2.5V4z" fill="#25f4ee" transform="translate(-.7 -.5)"/><path d="M14.6 4h2.7c.3 1.9 1.6 3.3 3.4 3.6v2.7c-1.3 0-2.5-.4-3.5-1v5.9a5.3 5.3 0 1 1-5.3-5.3c.3 0 .6 0 .9.1v2.8a2.6 2.6 0 1 0 1.8 2.5V4z" fill="#fe2c55" transform="translate(.7 .5)"/><path d="M14.6 4h2.7c.3 1.9 1.6 3.3 3.4 3.6v2.7c-1.3 0-2.5-.4-3.5-1v5.9a5.3 5.3 0 1 1-5.3-5.3c.3 0 .6 0 .9.1v2.8a2.6 2.6 0 1 0 1.8 2.5V4z" fill="#fff"/></svg></span><b>抖音关键词</b><em>$0.01/个</em></label>
         <input class="in" id="dy" type="text" placeholder="AI视频教程">
       </div>
+    </div>
+
+    <div class="grp">
+      <p class="gh3"><span class="n">4</span>AI 分析配置<span class="tag free">可选</span></p>
+      <div class="f"><label for="llmBase">Base URL</label><input class="in" id="llmBase" type="url" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></div>
+      <div class="f"><label for="llmKey">API Key</label><input class="in" id="llmKey" type="password" placeholder="自定义接口的 Key（留空走原 Gemini）" autocomplete="off" aria-label="自定义 AI 接口 API Key"></div>
+      <p class="sm"><label class="chk"><input type="checkbox" id="llmRemember">记住在这台电脑上</label><span>Key 只存本机浏览器，不写服务器日志</span></p>
+      <div class="f" style="margin-top:8px"><label for="llmModel">模型</label><input class="in" id="llmModel" list="modelList" value="gpt-4o-mini" placeholder="选一个，或手填任意模型名"><datalist id="modelList"><option value="gpt-4o-mini"></option><option value="gpt-4o"></option><option value="deepseek-chat"></option><option value="deepseek-reasoner"></option><option value="anthropic/claude-sonnet-4"></option></datalist></div>
+      <p class="sm">填了自定义 Key 就用自定义接口出选题，留空自动走原来的 Monid Gemini。</p>
     </div>
   </div>
 
@@ -326,8 +342,10 @@ details.log[open] summary::before{transform:rotate(90deg)}
 
     <div class="card hidden" id="topicCard">
       <div class="card-h"><h2>10 个选题</h2><span class="note" id="topicNote">根据这次搜集的数据生成，每条都带依据</span>
-        <div class="acts"><button class="mini" id="copy" type="button">复制 Markdown</button><button class="mini" id="dl" type="button">下载数据</button></div></div>
-      <div id="topicErr"></div><div class="topics" id="topics"></div>
+        <div class="acts"><button class="mini hidden" id="stopGen" type="button">停止生成</button><button class="mini" id="copy" type="button">复制 Markdown</button><button class="mini" id="dl" type="button">下载数据</button></div></div>
+      <div id="topicErr"></div>
+      <div class="insight hidden" id="insight"><h3>数据洞察</h3><div id="insightBody"></div></div>
+      <div class="topics" id="topics"></div>
     </div>
 
     <div class="card">
@@ -336,7 +354,8 @@ details.log[open] summary::before{transform:rotate(90deg)}
     </div>
 
     <div class="card">
-      <div class="card-h"><h2 id="listTitle">爆款列表</h2><span class="note" id="listNote"></span></div>
+      <div class="card-h"><h2 id="listTitle">爆款列表</h2><span class="note" id="listNote"></span>
+        <label id="ytSortWrap" class="hidden" style="margin-left:auto;font-size:12.5px;color:var(--mute)">排序 <select class="in" id="ytSort" aria-label="YouTube 排序" style="width:auto;height:32px;display:inline-block"><option value="views">按总播放</option><option value="daily">按日均播放</option></select></label></div>
       <div id="list"></div>
     </div>
   </section>
@@ -355,21 +374,34 @@ const med=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length?(b.l
 const rows=o=>{if(Array.isArray(o)&&o.length&&typeof o[0]==='object')return o;if(o&&typeof o==='object')for(const v of Object.values(o)){const r=rows(v);if(r.length)return r}return []};
 const handleOf=v=>{const a=v.author;return a&&typeof a==='object'?(a.handle||a.displayName||''):(v.channel?.name||a||'')};
 
+// ---------- YouTube 时间筛选 + 日均播放（列表 / 热评抓取 / 出选题三处共用） ----------
+function ytDaily(v){const t=Date.parse(v.date||'');if(!t)return 0;const days=Math.max(1,Math.floor((Date.now()-t)/86400000));return Math.round((v.views||0)/days)}
+function filteredYt(arr){
+  let a=[...(arr||[])];
+  const rv=document.querySelector('#ytRange')?.value??'30';
+  if(rv!==''){const days=parseInt(rv,10),now=Date.now();a=a.filter(v=>{const t=Date.parse(v.date||'');return t&&(now-t)<=days*86400000})}
+  if(document.querySelector('#ytSort')?.value==='daily')a.sort((x,y)=>ytDaily(y)-ytDaily(x)||((y.views||0)-(x.views||0)));
+  else a.sort((x,y)=>(y.views||0)-(x.views||0));
+  return a;
+}
+
 // ---------- 表单记忆：Key 只有勾选「记住」才存 ----------
-const F=['me','kw','range','ch','rd','xu','xhs','dy'];
+const F=['me','kw','range','ytRange','ch','rd','xu','xhs','dy','llmBase','llmModel'];
 const saved=JSON.parse(localStorage.getItem('vt-form')||'{}');
 F.forEach(id=>{if(saved[id]!=null)$('#'+id).value=saved[id]});
 if(saved.deep!=null)$('#deep').checked=saved.deep;
 const sk=localStorage.getItem('vt-key');if(sk){$('#key').value=sk;$('#remember').checked=true}
+const lk0=localStorage.getItem('vt-llm-key');if(lk0){$('#llmKey').value=lk0;$('#llmRemember').checked=true}
 function persist(){const o={};F.forEach(id=>o[id]=$('#'+id).value);o.deep=$('#deep').checked;localStorage.setItem('vt-form',JSON.stringify(o));
-  if($('#remember').checked&&$('#key').value)localStorage.setItem('vt-key',$('#key').value.trim());else localStorage.removeItem('vt-key');plan()}
+  if($('#remember').checked&&$('#key').value)localStorage.setItem('vt-key',$('#key').value.trim());else localStorage.removeItem('vt-key');
+  if($('#llmRemember').checked&&$('#llmKey').value)localStorage.setItem('vt-llm-key',$('#llmKey').value.trim());else localStorage.removeItem('vt-llm-key');plan()}
 document.querySelectorAll('aside input,aside select').forEach(el=>el.addEventListener('input',persist));
-$('#remember').addEventListener('change',persist);$('#deep').addEventListener('change',persist);
+$('#remember').addEventListener('change',persist);$('#deep').addEventListener('change',persist);$('#llmRemember').addEventListener('change',persist);
 
 // ---------- 调用计划 ----------
 function jobs(){
   const J=[],kw=list($('#kw').value),deep=$('#deep').checked,range=$('#range').value;
-  kw.forEach(q=>{J.push({src:'yt',label:`YouTube 搜「${q}」`,provider:'sft',endpoint:'/free/youtube/search',input:{body:{query:q,limit:10}},q});
+  kw.forEach(q=>{J.push({src:'yt',label:`YouTube 搜「${q}」`,provider:'sft',endpoint:'/free/youtube/search',input:{body:{query:q,limit:25}},q});
     J.push({src:'tt',label:`TikTok 搜「${q}」`,provider:'sft',endpoint:'/free/tiktok/search',input:{body:Object.assign({query:q,limit:20,sortBy:'most-liked'},range?{postedWithin:range}:{})},q})});
   const ch=$('#ch').value.trim();
   if(ch)J.push({src:'ch',label:`频道 ${ch} 最近视频`,provider:'sft',endpoint:'/free/youtube/channel-videos',input:{body:{channel:ch,limit:10}}});
@@ -385,8 +417,9 @@ function plan(){const {J,deepN}=jobs();const free=J.filter(j=>!j.paid).length+de
   $('#go').disabled=busy||!J.length}
 
 // ---------- 调 Monid：开始 → 浏览器轮询 → 取结果 ----------
-let D={yt:[],tt:[],ch:[],cm:[],rd:[],x:[],xhs:[],dy:[],runs:[]},busy=false,TOPICS=[],DEMO=false;
+let D={yt:[],tt:[],ch:[],cm:[],rd:[],x:[],xhs:[],dy:[],runs:[]},busy=false,TOPICS=[],DEMO=false,INSIGHT='',genCtrl=null;
 const key=()=>$('#key').value.trim();
+const llmKey=()=>$('#llmKey').value.trim();
 const api=async(path,opt={})=>{const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json','X-Monid-Key':key(),...(opt.headers||{})}});let j=null;try{j=await r.json()}catch{}return {status:r.status,j}};
 const OVERFLOW=['download_link','content_type','link_expires_at','file_expires_at'];
 async function runMonid(provider,endpoint,input){
@@ -415,9 +448,9 @@ async function pool(tasks,n=3){const q=[...tasks];await Promise.all(Array.from({
 
 function norm(j,o){
   if(!o)return;
-  if(j.src==='yt')rows(o).forEach(v=>D.yt.push({title:v.title,ch:handleOf(v),views:v.views||0,dur:v.durationSeconds,url:v.url,thumb:v.thumbnailUrl,q:j.q}));
+  if(j.src==='yt')rows(o).forEach(v=>D.yt.push({title:v.title,ch:handleOf(v),views:v.views||0,dur:v.durationSeconds,url:v.url,thumb:v.thumbnailUrl,date:String(v.postedAt||v.publishedAt||v.publishedTime||v.date||'').slice(0,10),q:j.q}));
   if(j.src==='tt')rows(o).forEach(v=>D.tt.push({title:(v.text||'').slice(0,140),ch:handleOf(v),views:v.views||0,likes:v.likes,dur:v.durationSeconds,url:v.url,thumb:v.thumbnailUrl,q:j.q}));
-  if(j.src==='ch')rows(o).forEach(v=>D.ch.push({title:v.title,views:v.views||0,dur:v.durationSeconds,url:v.url,thumb:v.thumbnailUrl,date:(v.postedAt||'').slice(0,10)}));
+  if(j.src==='ch')rows(o).forEach(v=>D.ch.push({title:v.title,views:v.views||0,dur:v.durationSeconds,url:v.url,thumb:v.thumbnailUrl,date:String(v.postedAt||v.publishedAt||v.publishedTime||v.date||'').slice(0,10)}));
   if(j.src==='rd')rows(o).forEach(p=>p.title&&D.rd.push({title:p.title,sub:p.subreddit,likes:p.likes||0,comments:p.comments,url:p.url}));
   if(j.src==='x')rows(o).forEach(t=>{const s=t.stats||{};D.x.push({u:j.u,title:(t.text||'').replace(/\s+/g,' ').slice(0,200),views:s.views||0,likes:s.likes||0,url:t.url,date:typeof t.created_at==='number'?new Date(t.created_at*1000).toISOString().slice(0,10):''})});
   if(j.src==='xhs')rows(o).forEach(n=>(n.noteId||n.id)&&D.xhs.push({title:(n.title||n.description||'').slice(0,80),ch:n.authorNickname||n.author_name||'',likes:n.likeCount??n.like_count??0,collects:n.collectCount??n.collect_count??0,comments:n.commentCount??n.comment_count??0,url:n.url||`https://www.xiaohongshu.com/explore/${n.noteId||n.id}`,thumb:n.image||n.image_url,q:j.q}));
@@ -433,12 +466,12 @@ function showOut(title){$('#intro').classList.add('hidden');$('#out').classList.
 $('#go').addEventListener('click',async()=>{
   if(busy)return;if(!key()){$('#key').focus();$('#balv').innerHTML='<span style="color:var(--red)">先填 Key</span>';return}
   busy=true;DEMO=false;$('#demoFlag').classList.add('hidden');$('#go').disabled=true;$('#gen').disabled=true;
-  D={yt:[],tt:[],ch:[],cm:[],rd:[],x:[],xhs:[],dy:[],runs:[]};TOPICS=[];
+  D={yt:[],tt:[],ch:[],cm:[],rd:[],x:[],xhs:[],dy:[],runs:[]};TOPICS=[];INSIGHT='';$('#insight').classList.add('hidden');$('#stopGen').classList.add('hidden');
   showOut('正在搜集…');$('#log').innerHTML='';$('#logBox').open=true;$('#topicCard').classList.add('hidden');$('#prog').classList.remove('hidden');
   const {J,deepN}=jobs();total=J.length+deepN;doneN=0;$('#prog i').style.width='2%';render();
   await pool(J.map(j=>async()=>{const o=await call(j.label,j.provider,j.endpoint,j.input,j.paid);
     if(!o&&j.src==='ch'){// 频道接口不可用时，改用搜索频道名，只留这个频道自己的视频
-      const h=$('#ch').value.trim().replace(/^@/,'');const o2=await call(`频道 ${h}（改用搜索）`,'sft','/free/youtube/search',{body:{query:h,limit:10}});
+      const h=$('#ch').value.trim().replace(/^@/,'');const o2=await call(`频道 ${h}（改用搜索）`,'sft','/free/youtube/search',{body:{query:h,limit:25}});
       if(o2)norm(j,{videos:rows(o2).filter(v=>handleOf(v).toLowerCase().replace(/\s/g,'')===h.toLowerCase())});render();return}
     norm(j,o);render()}));
   ['yt','tt','ch','x','xhs','dy'].forEach(k=>D[k]=dedupe(D[k]).sort((a,b)=>(b.views||b.likes)-(a.views||a.likes)));
@@ -446,8 +479,8 @@ $('#go').addEventListener('click',async()=>{
   if($('#deep').checked){
     const T=[];
     D.tt.slice(0,3).forEach(v=>T.push(async()=>{const o=await call(`TikTok 字幕：${(v.title||'').slice(0,20)}`,'sft','/free/tiktok/transcript',{body:{video:v.url}});v.open=textOf(o).slice(0,240)}));
-    (D.ch.length?D.ch:D.yt).slice(0,3).forEach(v=>T.push(async()=>{const o=await call(`YouTube 热评：${(v.title||'').slice(0,20)}`,'sft','/free/youtube/comments',{body:{video:v.url,limit:20}});
-      rows(o).sort((a,b)=>(b.likes||0)-(a.likes||0)).slice(0,6).forEach(c=>D.cm.push({title:(c.text||'').replace(/\s+/g,' ').slice(0,200),likes:c.likes||0,from:v.title}))}));
+    filteredYt(D.ch.length?D.ch:D.yt).slice(0,3).forEach(v=>T.push(async()=>{const o=await call(`YouTube 热评：${(v.title||'').slice(0,20)}`,'sft','/free/youtube/comments',{body:{video:v.url,limit:20}});
+      rows(o).sort((a,b)=>(b.likes||0)-(a.likes||0)).slice(0,20).forEach(c=>D.cm.push({title:(c.text||'').replace(/\s+/g,' ').slice(0,400),likes:c.likes||0,from:v.title,url:v.url,fromViews:v.views||0,fromDate:v.date||''}))}));
     await pool(T);D.cm.sort((a,b)=>b.likes-a.likes);
   }
   busy=false;plan();$('#gen').disabled=!count();$('#outTitle').textContent='搜集完成';$('#prog i').style.width='100%';setTimeout(()=>$('#prog').classList.add('hidden'),800);
@@ -465,7 +498,7 @@ function stat(){const t=D.runs.reduce((a,r)=>a+r.cost,0),bad=D.runs.filter(r=>!r
   $('#logSum').textContent=DEMO?'示例数据，未调用接口':`调用记录 · ${calls} 次${bad?`，${bad} 次出错`:''}（花费以 Monid 后台为准）`}
 function render(){
   const ks=Object.keys(P).filter(k=>D[k].length);
-  $('#ov').innerHTML=ks.length?ks.map(k=>{const a=D[k],top=Math.max(...a.map(x=>val(k,x)),1),bars=[...a].sort((x,y)=>val(k,y)-val(k,x)).slice(0,14);
+  $('#ov').innerHTML=ks.length?ks.map(k=>{const a=(k==='yt'||k==='ch')?filteredYt(D[k]):D[k],top=a.length?Math.max(...a.map(x=>val(k,x)),1):0,bars=[...a].sort((x,y)=>val(k,y)-val(k,x)).slice(0,14);
     return `<button class="ovc ${k===cur?'on':''}" data-k="${k}" type="button"><span class="h"><i class="dot" style="background:${P[k][1]}"></i>${P[k][0]}<span>${a.length} 条</span></span>
       <span class="big">${fmt(top)}</span><span class="l">最高${P[k][2]} · 中位数 ${fmt(med(a.map(x=>val(k,x))))}</span>
       <span class="spark">${bars.map(x=>`<i style="height:${Math.max(6,val(k,x)/top*100)}%;background:${P[k][1]}"></i>`).join('')}</span></button>`}).join(''):'<p class="empty" style="grid-column:1/-1">数据回来后显示在这里</p>';
@@ -474,27 +507,32 @@ function render(){
   renderList();
 }
 $('#ov').addEventListener('click',e=>{const b=e.target.closest('.ovc');if(b){cur=b.dataset.k;render()}});
+$('#ytSort').addEventListener('change',()=>render());
+$('#ytRange').addEventListener('change',()=>render());
 const GR={yt:['#ff3b5c','#a3001b'],ch:['#4d66ff','#0b1f9c'],tt:['#1fd1d6','#0b0f19'],xhs:['#ff5a6e','#b3001b'],dy:['#fe2c55','#161823']};
 const img=u=>u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.vc').classList.add('noimg');this.remove()">`:'';
 const ph=(k,t)=>`<span class="ph" style="--c1:${GR[k][0]};--c2:${GR[k][1]}"><small>${P[k][0]}</small><span>${esc(String(t||'').slice(0,60))}</span></span>`;
 function renderList(){
-  const k=cur,a=D[k]||[];$('#listTitle').textContent=(P[k]?.[0]||'爆款')+' 爆款';
-  if(!a.length){$('#list').innerHTML='<p class="empty">还没有数据</p>';$('#listNote').textContent='';return}
+  const k=cur,isYt=k==='yt'||k==='ch';let a=isYt?filteredYt(D[k]||[]):(D[k]||[]);
+  $('#ytSortWrap').classList.toggle('hidden',!isYt);
+  $('#listTitle').textContent=(P[k]?.[0]||'爆款')+' 爆款';
+  if(!a.length){$('#list').innerHTML=(isYt&&D[k]?.length)?`<p class="empty">近 ${$('#ytRange').value} 天内没有符合的视频（原始 ${D[k].length} 条，已隐藏超期或无日期的），试试放宽时间或选「全部」。</p>`:'<p class="empty">还没有数据</p>';$('#listNote').textContent='';return}
   const max=Math.max(...a.map(x=>val(k,x)),1);
-  if(k==='yt'||k==='ch'){
+  if(isYt){
     let head='';
     if(k==='ch'){const S=a.filter(v=>v.dur&&v.dur<400),L=a.filter(v=>v.dur>=400);if(S.length&&L.length)head=`<div class="cmp"><div><b>${fmt(med(S.map(v=>v.views)))}</b><span>7 分钟以内 ${S.length} 条 · 播放中位数</span></div><div><b>${fmt(med(L.map(v=>v.views)))}</b><span>更长的 ${L.length} 条 · 播放中位数</span></div></div>`}
-    $('#listNote').textContent=k==='yt'?'按播放量排序':'这个频道的视频，按播放量排序';
+    {const rv=$('#ytRange').value,mode=$('#ytSort').value==='daily'?'日均播放':'总播放',scope=rv===''?`全部时间（${a.length}/${D[k].length} 条）`:`近 ${rv} 天（显示 ${a.length}/${D[k].length} 条，已隐藏超期或无日期）`;
+     $('#listNote').textContent=`${k==='ch'?'这个频道的视频 · ':''}${scope} · 按${mode}排序`}
     $('#list').innerHTML=head+`<div class="wall w16">${a.slice(0,24).map((x,i)=>`<a class="vc ${x.thumb?'':'noimg'}" href="${esc(x.url)}" target="_blank" rel="noopener"><div class="th">${ph(k,x.title)}${img(x.thumb)}<span class="rk">${i+1}</span>${x.dur?`<span class="du">${mmss(x.dur)}</span>`:''}</div>
-      <div class="vb"><div class="vt">${esc(x.title)}</div><div class="vm"><b>${fmt(x.views)}</b>播放<span class="who">${esc(x.ch||x.date||'')}</span></div></div></a>`).join('')}</div>`;return}
+      <div class="vb"><div class="vt">${esc(x.title)}</div><div class="vm" style="flex-wrap:wrap;white-space:normal"><b>${fmt(x.views)}</b>播放${x.date?`<span>${esc(x.date)}</span><span>· 日均 ${fmt(ytDaily(x))} 播放</span>`:''}<span class="who">${esc(x.ch||'')}</span></div></div></a>`).join('')}</div>`;return}
   if(k==='tt'||k==='xhs'||k==='dy'){
     $('#listNote').textContent=k==='tt'?'按播放量排序，带开头字幕的会显示前几句':k==='dy'?'按点赞排序（抖音接口不返回播放量）· 绿色：收藏比点赞多 · 橙色：评论比点赞多':'按点赞排序 · 绿色：收藏比点赞多 · 橙色：评论比点赞多';
     $('#list').innerHTML=`<div class="wall w34">${a.slice(0,24).map((x,i)=>`<a class="vc ${x.thumb?'':'noimg'}" href="${esc(x.url)}" target="_blank" rel="noopener"><div class="th">${ph(k,x.title)}${img(x.thumb)}<span class="rk">${i+1}</span>${x.dur?`<span class="du">${mmss(x.dur)}</span>`:''}</div>
       <div class="vb"><div class="vt">${esc(x.title||'(无标题)')}</div>${x.open?`<div class="op">${esc(x.open)}</div>`:''}
       ${k==='xhs'||k==='dy'?`<div class="chips"><span class="chip">赞 ${fmt(x.likes)}</span><span class="chip ${x.collects>x.likes?'hi':''}">藏 ${fmt(x.collects)}</span><span class="chip ${x.comments>x.likes?'wa':''}">评 ${fmt(x.comments)}</span></div>`:''}
       <div class="vm"><b>${fmt(val(k,x))}</b>${P[k][2]}<span class="who">${esc(x.ch?'@'+x.ch.replace(/^@/,''):'')}</span></div></div></a>`).join('')}</div>`;return}
-  $('#listNote').textContent=k==='x'?'按浏览量排序':k==='cm'?'热门视频下点赞最高的评论':'按点赞排序';
-  $('#list').innerHTML=`<div class="lst">${a.slice(0,30).map((x,i)=>{const sub=k==='rd'?`r/${x.sub} · ${fmt(x.comments)} 评论`:k==='x'?`@${x.u} · ${x.date} · ♥ ${fmt(x.likes)}`:`来自：${x.from}`;
+  $('#listNote').textContent=k==='x'?'按浏览量排序':k==='cm'?'来源：已筛选 YouTube 前 3 条热门视频的热评 · 点击跳原视频 · 点「出选题」可看中文痛点分类':'按点赞排序';
+  $('#list').innerHTML=`<div class="lst">${a.slice(0,30).map((x,i)=>{const sub=k==='rd'?`r/${x.sub} · ${fmt(x.comments)} 评论`:k==='x'?`@${x.u} · ${x.date} · ♥ ${fmt(x.likes)}`:k==='cm'?`来自：${x.from||''}`+(x.fromViews!=null?` · ${fmt(x.fromViews)} 播放`:'')+(x.fromDate?` · ${x.fromDate}`:''):`来自：${x.from}`;
     return `<${x.url?`a href="${esc(x.url)}" target="_blank" rel="noopener"`:'div'} class="li"><span class="rk">${i+1}</span><div><div class="t">${esc(x.title)}</div><div class="s">${esc(sub)}</div><div class="hbar"><i style="width:${Math.max(2,val(k,x)/max*100)}%;background:${P[k][1]}"></i></div></div><div class="v"><b>${fmt(val(k,x))}</b><span>${P[k][2]}</span></div></${x.url?'a':'div'}>`}).join('')}</div>`;
 }
 
@@ -502,15 +540,15 @@ function renderList(){
 function digest(){
   const L=[],cut=(s,n)=>String(s||'').replace(/\s+/g,' ').slice(0,n);
   const sec=(name,a,f,n)=>{if(a.length){L.push(`【${name}】`);a.slice(0,n).forEach(x=>L.push('- '+f(x)))}};
-  sec('YouTube 搜索 播放最高',D.yt,x=>`${cut(x.title,70)}｜${fmt(x.views)}播放`,8);
+  sec('YouTube 搜索（已按时间筛选排序）',filteredYt(D.yt),x=>`${cut(x.title,70)}｜${fmt(x.views)}播放${x.date?`｜${x.date}发布｜日均 ${fmt(ytDaily(x))} 播放`:''}`,8);
   sec('TikTok 搜索 播放最高',D.tt,x=>`${cut(x.title,60)}｜${fmt(x.views)}播放${x.open?'｜开头：'+cut(x.open,60):''}`,8);
-  if(D.ch.length){const S=D.ch.filter(v=>v.dur<400),Lg=D.ch.filter(v=>v.dur>=400);sec(`对标频道 ${$('#ch').value.trim()}（短视频 ${S.length} 条中位数 ${fmt(med(S.map(v=>v.views)))}，长视频 ${Lg.length} 条中位数 ${fmt(med(Lg.map(v=>v.views)))}）`,D.ch,x=>`${cut(x.title,70)}｜${fmt(x.views)}播放｜${Math.round((x.dur||0)/60)}分钟`,8)}
-  sec('YouTube 热评',D.cm,x=>`${cut(x.title,80)}｜${x.likes}赞`,6);
+  if(D.ch.length){const fch=filteredYt(D.ch),S=fch.filter(v=>v.dur<400),Lg=fch.filter(v=>v.dur>=400);sec(`对标频道 ${$('#ch').value.trim()}（短视频 ${S.length} 条中位数 ${fmt(med(S.map(v=>v.views)))}，长视频 ${Lg.length} 条中位数 ${fmt(med(Lg.map(v=>v.views)))}）`,fch,x=>`${cut(x.title,70)}｜${fmt(x.views)}播放${x.date?`｜${x.date}发布｜日均 ${fmt(ytDaily(x))} 播放`:''}｜${Math.round((x.dur||0)/60)}分钟`,8)}
+  sec('YouTube 热评（按赞排序 Top30）',[...D.cm].sort((a,b)=>(b.likes||0)-(a.likes||0)),x=>`${cut(x.title,300)}｜来自《${cut(x.from,70)}》｜${x.likes}赞`,30);
   sec('Reddit 热帖',D.rd,x=>`r/${x.sub}：${cut(x.title,70)}｜${x.likes}赞`,6);
   sec('X 推文 浏览最高',D.x,x=>`@${x.u}：${cut(x.title,70)}｜${fmt(x.views)}浏览`,6);
   sec('小红书笔记 点赞最高',D.xhs,x=>`${cut(x.title,40)}｜${x.likes}赞 ${x.collects}收藏 ${x.comments}评论`,6);
   sec('抖音视频 点赞最高（无播放量）',D.dy,x=>`${cut(x.title,40)}｜${x.likes}赞 ${x.collects}收藏 ${x.comments}评论`,6);
-  return L.join('\n').slice(0,6000)}
+  return L.join('\n').slice(0,18000)}
 function parseTopics(t){
   if(Array.isArray(t))return t.filter(x=>x&&x.t);if(typeof t!=='string')t=JSON.stringify(t??'');
   // 模型有时返回标准 JSON，有时是单引号写法，两种都兼容
@@ -518,9 +556,35 @@ function parseTopics(t){
   const re=/["']t["']\s*:\s*(["'])(.*?)\1\s*,\s*["']why["']\s*:\s*(["'])(.*?)\3\s*,\s*["']fmt["']\s*:\s*(["'])(.*?)\5/g;const out=[];let m;
   while((m=re.exec(t)))out.push({t:m[2],why:m[4],fmt:m[6]});return out}
 const answerOf=o=>{if(!o)return '';if(typeof o==='string')return o;return o.text??o.answer??o.markdown??o.result?.text??o.result?.markdown??JSON.stringify(o)};
+// 数据洞察在前、---TOPICS_JSON--- 分隔、后接 JSON 数组；也兼容 fenced json 与裸数组结尾
+function splitInsight(full){
+  const SEP='---TOPICS_JSON---',i=full.indexOf(SEP);
+  if(i>=0)return {md:full.slice(0,i).trim(),json:full.slice(i+SEP.length)};
+  const m=full.match(/```json\s*([\s\S]*?)```/);
+  if(m)return {md:full.slice(0,m.index).trim(),json:m[1]};
+  const j=full.indexOf('[');
+  if(j>0&&parseTopics(full.slice(j)).length)return {md:full.slice(0,j).trim(),json:full.slice(j)};
+  return {md:full,json:''};
+}
+// 约 25 行安全子集 Markdown：先 esc() 防 XSS，再处理标题/列表/加粗/行内代码/段落
+function mdLite(src){
+  const lines=esc(src).split('\n');let out='',inUl=false,para=[];
+  const flushP=()=>{if(para.length){out+='<p>'+para.join('<br>')+'</p>';para=[]}};
+  const closeUl=()=>{if(inUl){out+='</ul>';inUl=false}};
+  for(let ln of lines){
+    ln=ln.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+    let m;
+    if(m=ln.match(/^#{1,2}\s+(.*)/)){flushP();closeUl();out+='<h3>'+m[1]+'</h3>'}
+    else if(m=ln.match(/^###\s+(.*)/)){flushP();closeUl();out+='<h4>'+m[1]+'</h4>'}
+    else if(m=ln.match(/^\s*[-*•]\s+(.*)/)){flushP();if(!inUl){out+='<ul>';inUl=true}out+='<li>'+m[1]+'</li>'}
+    else if(!ln.trim()){flushP();closeUl()}
+    else{closeUl();para.push(ln)}
+  }
+  flushP();closeUl();return out||'<p></p>';
+}
 function showTopics(){
   $('#topicCard').classList.remove('hidden');
-  $('#topics').innerHTML=TOPICS.map((x,i)=>`<div class="topic"><span class="no">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(x.t)}${x.fmt?`<span class="fmt">${esc(x.fmt)}</span>`:''}</h3><p>${esc(x.why)}</p><button class="mini cv-open" type="button" data-i="${i}">出封面</button><div class="cvp hidden" id="cvp${i}"></div></div></div>`).join('')}
+  $('#topics').innerHTML=TOPICS.map((x,i)=>`<div class="topic"><span class="no">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(x.t)}${x.fmt?`<span class="fmt">${esc(x.fmt)}</span>`:''}${i<3?'<span class="tag free" style="margin-left:6px">优先推荐</span>':''}</h3><p>${esc(x.why)}</p><button class="mini cv-open" type="button" data-i="${i}">出封面</button><div class="cvp hidden" id="cvp${i}"></div></div></div>`).join('')}
 
 // ---------- 出封面（Monid · GPT Image 2.6 Sunburst） ----------
 // 尺寸要求：边长是 16 的倍数，宽高比 1:3 到 3:1
@@ -556,23 +620,63 @@ async function dlCv(b){
   try{const r=await fetch(b.dataset.u);if(!r.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=b.dataset.n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);b.textContent=t}
   catch{b.textContent='链接已失效，请重新生成'}}
 $('#topics').addEventListener('click',e=>{const o=e.target.closest('.cv-open'),g=e.target.closest('.cv-go'),d=e.target.closest('.cv-dl');if(o)openCv(+o.dataset.i);if(g)genCv(+g.dataset.i);if(d)dlCv(d)});
+// ---------- 出选题（单一入口）：填了自定义 Key 走流式自定义接口，留空走原 Gemini ----------
+async function genByLlm(){
+  const base=$('#llmBase').value.trim()||'https://api.openai.com/v1',model=$('#llmModel').value.trim()||'gpt-4o-mini';
+  const me=$('#me').value.trim()||'一个做 AI 相关内容的自媒体博主';
+  const prompt=`你是自媒体选题策划。我是：${me}。\n下面是刚从各平台抓到的真实数据（YouTube 已按所选时间范围筛选，含发布日期与日均播放）。请按顺序输出：\n1）先输出 Markdown「数据洞察」，包含三节：\n   - 赛道近期风向与热度评估（结合发布日期与日均播放，指出哪些是新爆款、哪些只是总量大但已过热）\n   - 爆款标题与开头钩子共性（结合多平台标题与 TikTok 开头字幕）\n   - 热评中文痛点分类解读：高频提问 / 痛点吐槽 / 求工具推荐 / 催更方向（用中文归类并点评，不要逐条翻译原文）\n2）然后单独一行输出分隔符：---TOPICS_JSON---\n3）分隔符之后只输出 JSON 数组（10 条），不要加代码块标记：[{"t":"选题标题","why":"依据，含平台与数字，30字以内","fmt":"形式"}]\n要求：每个选题都要能在数据里找到依据，不许编数据；标题用中文，具体、口语化；形式从「短视频 / 图文 / 长文 / 串帖」里选；与我的定位相关。\n\n${digest()}`;
+  INSIGHT='';$('#insight').classList.remove('hidden');$('#insightBody').innerHTML='<p>正在分析数据…</p>';
+  $('#stopGen').classList.remove('hidden');$('#topicNote').textContent='自定义模型生成中…（先流式输出数据洞察，末尾附 10 个选题）';
+  const ctrl=new AbortController();genCtrl=ctrl;let full='';
+  const eat=line=>{line=line.trim();if(!line.startsWith('data:'))return;const d=line.slice(5).trim();if(!d||d==='[DONE]')return;
+    try{const j=JSON.parse(d);const c=j.choices?.[0]?.delta?.content||j.choices?.[0]?.message?.content||j.choices?.[0]?.text||'';if(c)full+=c}catch{}};
+  const paint=()=>{const p=splitInsight(full);INSIGHT=p.md;$('#insightBody').innerHTML=mdLite(p.md||'正在分析数据…')};
+  try{
+    const r=await fetch('/api/llm',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-LLM-Key':llmKey()},
+      body:JSON.stringify({baseUrl:base,model,stream:true,messages:[{role:'system',content:'你是自媒体选题策划，输出中文。'},{role:'user',content:prompt}]})});
+    if(!r.ok){const t=await r.text().catch(()=> '');throw new Error('HTTP '+r.status+(t?('：'+t.slice(0,200)):''))}
+    const ct=r.headers.get('content-type')||'';
+    if(r.body&&ct.includes('text/event-stream')){
+      const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
+      for(;;){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){eat(buf.slice(0,i));buf=buf.slice(i+1);paint()}}
+      if(buf)eat(buf);
+    }else{
+      const t=r.body?await r.text():'';
+      try{const j=JSON.parse(t);full=j.choices?.[0]?.message?.content||j.choices?.[0]?.delta?.content||j.choices?.[0]?.text||'';if(!full)full=t}
+      catch{t.split('\n').forEach(eat);if(!full)full=t}
+    }
+    const p=splitInsight(full);INSIGHT=p.md;$('#insightBody').innerHTML=mdLite(p.md||'（模型未输出数据洞察）');
+    TOPICS=parseTopics(p.json||full);
+    if(TOPICS.length)showTopics();
+    else{$('#topics').innerHTML='';$('#topicErr').innerHTML='<div class="err-box">模型已返回洞察，但没能解析出末尾的选题 JSON（需要 ---TOPICS_JSON--- 后接数组），可以再点一次。</div>'}
+  }catch(e){
+    if(e&&e.name==='AbortError'){const p=splitInsight(full);INSIGHT=p.md;if(p.md)$('#insightBody').innerHTML=mdLite(p.md);
+      $('#topicErr').innerHTML='<div class="err-box">已停止生成，保留上方已收到的洞察。</div>';TOPICS=parseTopics(p.json||full);if(TOPICS.length)showTopics()}
+    else{$('#topics').innerHTML='';$('#topicErr').innerHTML=`<div class="err-box">自定义模型调用失败：${esc((e&&e.message)||'网络出错')}</div>`}
+  }finally{$('#stopGen').classList.add('hidden');if(genCtrl===ctrl)genCtrl=null}
+}
+$('#stopGen').addEventListener('click',()=>{if(genCtrl)genCtrl.abort()});
 $('#gen').addEventListener('click',async()=>{
-  if(busy)return;if(DEMO){showTopics();$('#topicCard').scrollIntoView({behavior:'smooth'});return}
-  busy=true;$('#gen').disabled=true;$('#go').disabled=true;$('#topicCard').classList.remove('hidden');$('#topicErr').innerHTML='';
+  if(busy)return;
+  if(DEMO&&!llmKey()){INSIGHT='';$('#insight').classList.add('hidden');showTopics();$('#topicCard').scrollIntoView({behavior:'smooth'});return}
+  busy=true;$('#gen').disabled=true;$('#go').disabled=true;$('#topicCard').classList.remove('hidden');$('#topicErr').innerHTML='';INSIGHT='';$('#insight').classList.add('hidden');
   $('#topics').innerHTML=Array.from({length:4},()=>'<div class="skeleton"></div>').join('');$('#topicNote').textContent='正在出选题，大约 20 秒…';
   $('#topicCard').scrollIntoView({behavior:'smooth',block:'start'});
-  const me=$('#me').value.trim()||'一个做 AI 相关内容的自媒体博主';
-  const prompt=`你是自媒体选题策划。我是：${me}。\n下面是刚从各平台抓到的真实数据。请给我 10 个能直接做的选题。\n要求：每个选题都要能在数据里找到依据，依据写出平台和具体数字，不许编数据；标题用中文，具体、口语化；形式从「短视频 / 图文 / 长文 / 串帖」里选。\n只输出 JSON 数组，不要其他文字：[{"t":"选题标题","why":"依据，30字以内","fmt":"形式"}]\n\n${digest()}`;
-  const n0=D.runs.length;total=D.runs.length+1;doneN=D.runs.length;
-  let o=await call('出选题（Gemini · mrscraper）','mrscraper','/gemini/ask',{body:{query:prompt}},true);
-  TOPICS=parseTopics(answerOf(o));
-  if(!TOPICS.length){o=await call('出选题（Gemini · cloro，备用）','cloro','/gemini/ask',{body:{prompt,country:'US'}},true);TOPICS=parseTopics(answerOf(o))}
-  $('#topicNote').textContent='根据这次搜集的数据生成，每条都带依据';
-  if(!TOPICS.length){$('#topics').innerHTML='';const last=D.runs[D.runs.length-1];$('#topicErr').innerHTML=`<div class="err-box">没能出选题，可以再点一次。${last&&!last.ok?'接口返回：'+esc(zh(last.err||'')):''}</div>`}
-  else showTopics();
+  if(llmKey()){await genByLlm();if(TOPICS.length)$('#topicNote').textContent='根据这次搜集的数据生成，每条都带依据'}
+  else{
+    const me=$('#me').value.trim()||'一个做 AI 相关内容的自媒体博主';
+    const prompt=`你是自媒体选题策划。我是：${me}。\n下面是刚从各平台抓到的真实数据。请给我 10 个能直接做的选题。\n要求：每个选题都要能在数据里找到依据，依据写出平台和具体数字，不许编数据；标题用中文，具体、口语化；形式从「短视频 / 图文 / 长文 / 串帖」里选。\n只输出 JSON 数组，不要其他文字：[{"t":"选题标题","why":"依据，30字以内","fmt":"形式"}]\n\n${digest()}`;
+    const n0=D.runs.length;total=D.runs.length+1;doneN=D.runs.length;
+    let o=await call('出选题（Gemini · mrscraper）','mrscraper','/gemini/ask',{body:{query:prompt}},true);
+    TOPICS=parseTopics(answerOf(o));
+    if(!TOPICS.length){o=await call('出选题（Gemini · cloro，备用）','cloro','/gemini/ask',{body:{prompt,country:'US'}},true);TOPICS=parseTopics(answerOf(o))}
+    $('#topicNote').textContent='根据这次搜集的数据生成，每条都带依据';
+    if(!TOPICS.length){$('#topics').innerHTML='';const last=D.runs[D.runs.length-1];$('#topicErr').innerHTML=`<div class="err-box">没能出选题，可以再点一次。${last&&!last.ok?'接口返回：'+esc(zh(last.err||'')):''}</div>`}
+    else showTopics();
+  }
   busy=false;$('#gen').disabled=false;plan();
 });
-$('#copy').addEventListener('click',async()=>{const md=`# 选题清单（${new Date().toLocaleDateString()}）\n\n`+TOPICS.map((x,i)=>`${i+1}. **${x.t}**（${x.fmt||''}）\n   ${x.why}`).join('\n');
+$('#copy').addEventListener('click',async()=>{const md=`# 选题清单（${new Date().toLocaleDateString()}）\n\n`+(INSIGHT?`## 数据洞察\n\n${INSIGHT}\n\n`:'')+`## 10 个选题\n\n`+TOPICS.map((x,i)=>`${i+1}. **${x.t}**（${x.fmt||''}）\n   ${x.why}`).join('\n');
   try{await navigator.clipboard.writeText(md);$('#copy').textContent='已复制'}catch{window.prompt('复制下面的内容',md)}setTimeout(()=>$('#copy').textContent='复制 Markdown',1500)});
 $('#dl').addEventListener('click',()=>{const {runs,...rest}=D;const b=new Blob([JSON.stringify({date:new Date().toISOString(),topics:TOPICS,...rest},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`选题数据-${new Date().toISOString().slice(0,10)}.json`;a.click()});
 
@@ -580,7 +684,7 @@ $('#dl').addEventListener('click',()=>{const {runs,...rest}=D;const b=new Blob([
 $('#demo').addEventListener('click',async()=>{
   const s=await (await fetch('sample.json')).json();DEMO=true;
   Object.entries(s.form||{}).forEach(([k,v])=>{const el=$('#'+k);if(el&&!el.value)el.value=v});plan();
-  D={...s,runs:[]};TOPICS=s.topics;showOut('示例：AI 视频赛道');$('#demoFlag').classList.remove('hidden');$('#prog').classList.add('hidden');$('#log').innerHTML='';
+  D={...s,runs:[]};TOPICS=s.topics;INSIGHT='';$('#insight').classList.add('hidden');$('#stopGen').classList.add('hidden');$('#topicNote').textContent='根据这次搜集的数据生成，每条都带依据';showOut('示例：AI 视频赛道');$('#demoFlag').classList.remove('hidden');$('#prog').classList.add('hidden');$('#log').innerHTML='';
   cur='tt';render();stat();showTopics();$('#gen').disabled=false;
 });
 

@@ -35,6 +35,21 @@ def forward(method, path, key, body=None, timeout=150):
         return e.code, e.read()
 
 
+def _is_private_host(host):
+    h = (host or '').strip().lower().strip('[]')
+    if h in ('localhost', '::1', '::') or h.endswith('.local'):
+        return True
+    parts = h.split('.')
+    if len(parts) == 4 and all(p.isdigit() for p in parts):
+        a, b = int(parts[0]), int(parts[1])
+        return a in (0, 10, 127) or (a == 192 and b == 168) or (a == 172 and 16 <= b <= 31) \
+            or (a == 169 and b == 254) or (a == 100 and 64 <= b <= 127)
+    if ':' in h:  # IPv6：回环 / ULA(fc00::/7) / 链路本地(fe80::/10)
+        first = h.split(':')[0]
+        return h in ('::1', '::') or first[:1] in ('f', 'F') and (first.lower().startswith(('fc', 'fd', 'fe8', 'fe9', 'fea', 'feb')))
+    return False
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=os.path.join(HERE, 'public'), **kw)
@@ -52,13 +67,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def guard(self):
+    def guard(self, header='X-Monid-Key', maxlen=400):
         origin = self.headers.get('Origin') or ''
         if origin and urllib.parse.urlparse(origin).hostname not in ('127.0.0.1', 'localhost'):
             self.reply(403, {'error': 'forbidden'})
             return None
-        k = (self.headers.get('X-Monid-Key') or '').strip()
-        if not k or len(k) > 400:
+        k = (self.headers.get(header) or '').strip()
+        if not k or len(k) > maxlen:
             self.reply(400, {'error': '缺少 Key'})
             return None
         return k
@@ -86,6 +101,8 @@ class Handler(SimpleHTTPRequestHandler):
         return self.reply(404, {'error': 'not found'})
 
     def do_POST(self):
+        if self.path == '/api/llm':
+            return self._llm()
         if self.path != '/api/start':
             return self.reply(404, {'error': 'not found'})
         k = self.guard()
@@ -93,13 +110,80 @@ class Handler(SimpleHTTPRequestHandler):
             return
         try:
             n = int(self.headers.get('Content-Length') or 0)
-            b = json.loads(self.rfile.read(min(n, 200_000)) or b'{}')
+            b = json.loads(self.rfile.read(min(n, 500_000)) or b'{}')
             body = {'provider': str(b['provider']), 'endpoint': str(b['endpoint'])}
             if b.get('input'):
                 body['input'] = b['input']
         except Exception:
             return self.reply(400, {'error': 'bad request'})
         return self.reply(*forward('POST', '/v1/run', k, body))
+
+    def _llm(self):
+        # 自定义 OpenAI 兼容接口：Key 只从请求头读、转发给用户填的 Base URL，绝不打印/落盘
+        k = self.guard('X-LLM-Key', 4000)
+        if not k:
+            return
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+            b = json.loads(self.rfile.read(min(n, 500_000)) or b'{}')
+            base = str(b.get('baseUrl') or '')
+            model = str(b.get('model') or '')
+            messages = b.get('messages')
+            stream = bool(b.get('stream'))
+            if not base or not model or not isinstance(messages, list):
+                return self.reply(400, {'error': 'bad request'})
+        except Exception:
+            return self.reply(400, {'error': 'bad request'})
+        target = base.rstrip('/') + '/chat/completions'
+        pu = urllib.parse.urlparse(target)
+        host = pu.hostname or ''
+        # SSRF：https 拦截内网/私网/回环；http 仅放行本机回环（接本地 Ollama）
+        if pu.scheme == 'https':
+            if _is_private_host(host):
+                return self.reply(403, {'error': 'forbidden'})
+        elif pu.scheme == 'http' and host in ('127.0.0.1', 'localhost', '::1'):
+            pass
+        else:
+            return self.reply(403, {'error': 'forbidden'})
+        payload = json.dumps({'model': model, 'messages': messages, 'stream': stream}).encode()
+        req = urllib.request.Request(target, data=payload, method='POST', headers={
+            'Authorization': f'Bearer {k}', 'Content-Type': 'application/json',
+            'User-Agent': 'viral-topic-workbench/1.0'})
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                status, ctype, src = r.status, r.headers.get('Content-Type') or 'text/event-stream', r
+                self.send_response(status)
+                self.send_header('Content-Type', ctype)
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                try:
+                    while True:
+                        chunk = src.read(1024)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+        except urllib.error.HTTPError as e:
+            self.send_response(e.code)
+            self.send_header('Content-Type', e.headers.get('Content-Type') or 'application/json; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            try:
+                while True:
+                    chunk = e.read(1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+        except Exception:
+            try:
+                return self.reply(502, {'error': 'upstream unreachable'})
+            except Exception:
+                pass
 
 
 if __name__ == '__main__':

@@ -17,6 +17,24 @@ async function forward(method, path, key, body) {
   return new Response(text, { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+// SSRF：拦截内网/私网/回环字面 IP 与 localhost（域名解析到内网的rebinding在Worker内无法预检，见交付说明）
+function isPrivateHost(h) {
+  h = (h || '').toLowerCase();
+  if (h === 'localhost' || h.endsWith('.local') || h === '::1' || h === '[::1]') return true;
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) {
+    const a = +m[1], b = +m[2];
+    return a === 0 || a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+  }
+  const bare = h.replace(/^\[|\]$/g, '');
+  if (bare.includes(':')) {
+    if (bare === '::1' || bare === '::') return true;
+    const f = bare.split(':')[0];
+    return /^f[cd]/i.test(f) || /^fe[89ab]/i.test(f);
+  }
+  return false;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -25,6 +43,27 @@ export default {
     // 只接受本站页面发来的请求
     const origin = req.headers.get('origin');
     if (origin && new URL(origin).host !== url.host) return json({ error: 'forbidden' }, 403);
+
+    // 自定义 OpenAI 兼容接口：只读 X-LLM-Key（不校验 Monid Key），流式透传；Key 绝不记录
+    if (url.pathname === '/api/llm' && req.method === 'POST') {
+      const lk = (req.headers.get('x-llm-key') || '').trim();
+      if (!lk || lk.length > 4000) return json({ error: '缺少 Key' }, 400);
+      let b;
+      try { b = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
+      if (typeof b?.baseUrl !== 'string' || typeof b?.model !== 'string' || !Array.isArray(b?.messages)) return json({ error: 'bad request' }, 400);
+      let target;
+      try { target = new URL(b.baseUrl.replace(/\/+$/, '') + '/chat/completions'); } catch { return json({ error: 'bad url' }, 400); }
+      if (target.protocol !== 'https:' || isPrivateHost(target.hostname)) return json({ error: 'forbidden' }, 403);
+      let r;
+      try {
+        r = await fetch(target.toString(), {
+          method: 'POST',
+          headers: { authorization: `Bearer ${lk}`, 'content-type': 'application/json', 'user-agent': 'viral-topic-workbench/1.0' },
+          body: JSON.stringify({ model: b.model, messages: b.messages, stream: !!b.stream }),
+        });
+      } catch { return json({ error: 'upstream unreachable' }, 502); }
+      return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'text/event-stream', 'cache-control': 'no-store' } });
+    }
 
     const key = (req.headers.get('x-monid-key') || '').trim();
     if (!key || key.length > 400) return json({ error: '缺少 Key' }, 400);
